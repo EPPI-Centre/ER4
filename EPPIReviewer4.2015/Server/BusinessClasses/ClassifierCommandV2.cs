@@ -16,7 +16,10 @@ using Microsoft.VisualStudio.Web.CodeGenerators.Mvc.Templates.BlazorIdentity.Pag
 using Newtonsoft.Json;
 using Microsoft.Azure.Management.DataLake.Analytics.Models;
 using static System.Runtime.InteropServices.JavaScript.JSType;
-
+using Azure.Storage.Blobs.Models;
+using AngleSharp.Dom;
+using System.Text;
+using Azure.Storage.Blobs;
 
 
 
@@ -145,6 +148,7 @@ namespace BusinessLibrary.BusinessClasses
         string BatchGuid = "";
         bool OpenAlexAutoUpdate = false;
         bool buildingNewModel = false;
+        string itemIdsForPdfFetching = "";
         private readonly List<KeyValuePair<long, string>> ItemIdsAndDois = new List<KeyValuePair<long, string>>();
 
 
@@ -223,7 +227,6 @@ namespace BusinessLibrary.BusinessClasses
             using (SqlConnection connection = new SqlConnection(DataConnection.ConnectionString))
             {
                 int NewJobId = 0;
-                List<Int64> ItemIds = new List<Int64>();
                 connection.Open();
 
                 if (_classifierId == -1) // building a new classifier: we save a new model into the database
@@ -775,6 +778,7 @@ namespace BusinessLibrary.BusinessClasses
                 DataFactoryHelper.UpdateReviewJobLog(LogId, ReviewId, "Failed", "No data to score", "ClassifierCommandV2", true, false);
                 return false;
             }
+            itemIdsForPdfFetching = string.Join(",", TallyItemIds);
             if (AppIsShuttingDown)
             {
                 _returnMessage = "Job cancelled: app is restarting";
@@ -1099,8 +1103,8 @@ namespace BusinessLibrary.BusinessClasses
                 string containerName = uri.AbsolutePath.Trim('/');
                 Dictionary<string, object> parameters = new Dictionary<string, object>
                 {
-                    {"inputUri", "azureml://datastores/" + containerName + "/" + DataFile },
-                    {"outputUri", "azureml://datastores/" + containerName + "/" + ScoresFile },
+                    {"inputUri", "azureml://datastores/" + "eppi_reviewer_data" + "/paths/" + DataFile },
+                    {"outputUri", "azureml://datastores/" + "eppi_reviewer_data" + "/paths/" + ScoresFile }, // a folder not a file
                     {"useScopus", false }
                 };
                 return parameters;
@@ -1577,6 +1581,7 @@ namespace BusinessLibrary.BusinessClasses
             if (buildingNewModel == true) resumeInfo.Add(new KeyValuePair<string, object>("buildingNewModel", buildingNewModel));
             if (_mlModelName != "") resumeInfo.Add(new KeyValuePair<string, object>("_mlModelName", _mlModelName));
             if (_prompts != "") resumeInfo.Add(new KeyValuePair<string, object>("_prompts", _prompts));
+            if (itemIdsForPdfFetching != "") resumeInfo.Add(new KeyValuePair<string, object>("itemIdsForPdfFetching", itemIdsForPdfFetching));
             return resumeInfo;
         }
 
@@ -1601,18 +1606,160 @@ namespace BusinessLibrary.BusinessClasses
             FireAndForget(ReviewId, NewJobId, ContactId);
 
         }
+        public class ResultsRow
+        {
+            public int index { get; set; }
+            public string input_doi { get; set; }
+            public string normalised_doi { get; set; }
+            public string status { get; set; }
+            public string source { get; set; }
+            public string path { get; set; }
+            public string blob_name { get; set; }
+            public string error { get; set; }
+        }
         // This happens after the datafactory finishes and the pdfs are sitting in blob storage
         private void DownloadPdfFiles(int LogId, int ContactId, int ReviewId)
         {
+            DataFactoryHelper.UpdateReviewJobLog(LogId, ReviewId, "Starting to save pdfs", "", "ClassifierCommandV2", true, false);
+            string storageAccountKey = AzureSettings.blobConnection;
+            var uri = new Uri(AzureSettings.productionBlobContainer);
+            string containerName = uri.AbsolutePath.Trim('/');
+            int count = 0;
 
+            try
+            {   // This gets a list of all the files in that part of blob storage. It includes the csv file as well as the pdfs.
+                // We have to do a bit of extra work, as the pdfs are in a dynamically generated subfolder, so we can't just get the results.csv file or pdfs straight from the path.
+                var container = new BlobServiceClient(storageAccountKey).GetBlobContainerClient(containerName);
+
+                var fileNames = new List<string>();
+                foreach (var page in container.GetBlobs(prefix: ScoresFile).AsPages(pageSizeHint: 4000))
+                {
+                    foreach (var blob in page.Values)
+                    {
+                        fileNames.Add(blob.Name);
+                        if (fileNames.Count == 4000) break;
+                    }
+
+                    if (fileNames.Count == 4000) break;
+                }
+
+                var results = new List<ResultsRow>();
+
+                // first, finding and downloading the results file. This contains the original doi and the path to the pdf file.
+                foreach (string thisBlob in fileNames)
+                {
+                    if (Path.GetFileName(thisBlob) == ("results.csv"))
+                    {
+                        using (var stream = BlobOperations.DownloadBlobAsMemoryStream(storageAccountKey, containerName, thisBlob))
+                        using (var reader = new StreamReader(stream))
+                        using (var csv = new CsvHelper.CsvReader(reader))
+                        {
+                            csv.Read();
+                            csv.ReadHeader();
+
+                            while (csv.Read())
+                                results.Add(csv.GetRecord<ResultsRow>());
+                        }
+                    }
+                }
+                // 2nd time through, download each pdf file, look it up in the results to find the doi, then look the doi up in TB_ITEM_, filtering by the list of ItemIds saved earlier
+                foreach (string thisBlob in fileNames)
+                {
+                    if (thisBlob.EndsWith(".pdf"))
+                    {
+                        // first we find the dois (Yes, I guess there might be more than 1, though there shouldn't be!)
+                        List<ResultsRow> matchingRows = results
+                            .Where(row => row.path.Replace("pdfs/", "") == Path.GetFileName(thisBlob))
+                            .ToList();
+
+                        // we continue only if we can find a doi, though in theory we always will
+                        if (matchingRows.Count > 0)
+                        {
+                            byte[] pdfBytes;
+                            using (var stream = BlobOperations.DownloadBlobAsMemoryStream(storageAccountKey, containerName, thisBlob))
+                            {
+                                pdfBytes = stream.ToArray();
+                            }
+                            // we have a pdf successfully downloaded
+                            if (pdfBytes.Length > 0 && !mightbeHtml(pdfBytes) && mightbePdf(pdfBytes))
+                            {
+                                using (SqlConnection connection = new SqlConnection(DataConnection.ConnectionString))
+                                {
+                                    connection.Open();
+                                    // now go through each item that has that doi. Almost always just one, but doing it properly just in case.
+                                    foreach (ResultsRow rr in matchingRows)
+                                    {
+                                        using (SqlCommand command = new SqlCommand("st_ItemsFromDoi", connection))
+                                        {
+                                            command.CommandType = System.Data.CommandType.StoredProcedure;
+                                            command.Parameters.Add(new SqlParameter("@RevId", ReviewId));
+                                            command.Parameters.Add(new SqlParameter("@ItemIdsForFilter", itemIdsForPdfFetching));
+                                            command.Parameters.Add(new SqlParameter("@Doi", rr.input_doi));
+                                            using (Csla.Data.SafeDataReader reader = new Csla.Data.SafeDataReader(command.ExecuteReader()))
+                                            {
+                                                while (reader.Read())
+                                                {
+                                                    Int64 currentItemId = reader.GetInt64("ITEM_ID");
+                                                    if (currentItemId > 0)
+                                                    {
+                                                        ItemDocumentSaveBinCommand ids = new ItemDocumentSaveBinCommand(
+                                                            currentItemId,
+                                                            "Auto-downloaded from " + rr.source,
+                                                            ".pdf",
+                                                            pdfBytes);
+                                                        ids.doItNow();
+                                                        count++;
+                                                    }
+                                                }
+                                                command.Cancel();
+                                            }
+                                        }
+                                    }
+                                    connection.Close();
+                                }
+                            }
+                            BlobOperations.DeleteIfExists(blobConnection, "eppi-reviewer-data", thisBlob); // we've saved this one now, so delete so that it doesn't get picked up if this process is restarted
+                        }
+                    }
+                }
+                // 3rd time through to delete the files. (You might wonder why we don't do this as we go, but there are a few additional files to delete beyond the pdfs.)
+                foreach (string thisBlob in fileNames)
+                {
+                    BlobOperations.DeleteIfExists(blobConnection, "eppi-reviewer-data", thisBlob);
+                }
+                DataFactoryHelper.UpdateReviewJobLog(LogId, ReviewId, count.ToString() + " pdfs downloaded and saved. Ended.", "", "ClassifierCommandV2", true, false);
+            }
+            catch (Exception ex)
+            {
+                DataFactoryHelper.UpdateReviewJobLog(LogId, ReviewId, "Failed to save pdfs", "", "ClassifierCommandV2", true, false);
+                DataFactoryHelper.LogExceptionToFile(ex, ReviewId, LogId, "ClassifierCommandV2");
+            }
         }
 
+      
+    static bool mightbePdf(byte[] bytes) =>
+        bytes != null &&
+        bytes.Length >= 5 &&
+        Encoding.ASCII.GetString(bytes, 0, 5) == "%PDF-";
 
-        /*************************************************************************************************
-         * *********************************** END NEW REFACTORED VERSION ********************************
-         * **********************************************************************************************/
+    static bool mightbeHtml(byte[] bytes)
+    {
+        if (bytes == null || bytes.Length == 0) return false;
 
-        private void DeleteModel()
+        // Check an initial portion; HTML is text, so UTF-8 is a common default.
+        string text = Encoding.UTF8.GetString(bytes, 0, Math.Min(bytes.Length, 1024))
+            .TrimStart('\uFEFF', ' ', '\t', '\r', '\n');
+
+        return text.StartsWith("<!doctype html", StringComparison.OrdinalIgnoreCase)
+            || text.StartsWith("<html", StringComparison.OrdinalIgnoreCase);
+    }
+
+
+    /*************************************************************************************************
+     * *********************************** END NEW REFACTORED VERSION ********************************
+     * **********************************************************************************************/
+
+    private void DeleteModel()
         {
             using (SqlConnection connection = new SqlConnection(DataConnection.ConnectionString))
             {
@@ -1634,7 +1781,6 @@ namespace BusinessLibrary.BusinessClasses
                 Console.WriteLine("Will delete " + toDel.BlobName);
                 BlobOperations.DeleteIfExists(blobConnection, "eppi-reviewer-data", toDel.BlobName);
             }
-
         }
 
         private double GetSafeValue(string data)
@@ -1846,6 +1992,9 @@ namespace BusinessLibrary.BusinessClasses
                         break;
                     case "_prompts":
                         _prompts = kvp.Value.ToString();
+                        break;
+                    case "itemIdsForPdfFetching":
+                        itemIdsForPdfFetching = kvp.Value.ToString();
                         break;
                     default: break;
                 }
