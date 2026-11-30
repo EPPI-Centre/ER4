@@ -1,139 +1,240 @@
+@if (CurrentModelNameEditing) {
+<div class="pt-5 w-100 h-100 row" style="position:absolute; background: #aaaaaaaa; z-index: 3;">
+  <div class="container col-12 pr-0 pl-0 border border-dark rounded bg-light" style="height:125px;max-width:50%;vertical-align:middle">
+    <table class="font-weight-bold" width="100%">
+      <tr>
+        <td style="min-width:250px;">
+          <div class="container" style="width:99%">
+            <div class="mr-1">
+              <label id="investigationNumber" name="investigationNumber">{{popUpTitle}}</label>
+            </div>
+            <input class="mb-1" type="text" style="width:95%"
+                   id="investigationId" name="ReportName"
+                   [(ngModel)]="reportN"
+                   required />
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <td style="padding-left:15px">
+          <div>
+            <button [disabled]="!CanEditReportName()" (click)="SaveReportName()"
+                    class="btn btn-primary m-1">
+              Save
+            </button>
+            <button (click)="CancelEditReportName()" class="btn btn-outline-info m-1">Cancel</button>
+          </div>
+        </td>
+      </tr>
+    </table>
+  </div>
+</div>
+  }
+
 <HeaderComponent PageTitle="Investigate (via LLMs)" Context="investigate"></HeaderComponent>
 <div class="p-1 m-0  ">
-  <button class="page-link rounded pt-1 pb-1 mb-1 float-right" (click)="BackToMain()" style="z-index:10;">
-    Close/back
-  </button>
-  <div class="border border-dark rounded mt-0 mx-0 mb-1 p-1 bg-light">
-    <h5 class="m-1 p-1 font-weight-bold col-12">Query and settings</h5>
-    <div class="col-12">
-      <textarea id="queryForRobot" type="" name="queryForRobot" [(ngModel)]="queryInputForRobot" placeholder="Enter query here..." class="form-control col-12 mb-1"
-      rows="2" wrap="soft"></textarea>
-    </div>
-    <div class="col-12 mx-0 px-0 row">
-      <div class="col-auto">
-        Sample size: <kendo-numerictextbox [(ngModel)]="sampleSize"
-        [min]="1" [format]="'n0'"
-        [max]="selectedRobotInvestigateTextOption !== 'title' ? 300 : 150"
-        [autoCorrect]="true"
-        class="border border-dark rounded"
-      style="width: 110px;"></kendo-numerictextbox>
-    </div>
-    <div class="col row">
-      <div class="font-weight-bold col-auto my-auto px-1">Robot:</div>
-      <select class="col px-0 mx-2" (change)="RobotChanged($event)">
-          <option value="">Please select</option>
-          @for (r of RobotsList; track r.robotId) {
-          <option [ngValue]="r.robotName" [selected]="r.robotName == RobotSettings.robotName" [disabled]="r.isRetired">
-              {{r.robotName}}
-          </option>
-          }
-      </select>
-    </div>
-  </div>
-  <div class="row col-12 mx-0 pt-1">
-    <div class="my-auto col-3 px-0 ">Use items with this code:</div>
-    <div ngbDropdown class="d-inline-block col-6 col-sm-6 col-md-4 px-1">
-        <button class="btn alert-primary col-12  dropdown-toggle" id="dropdownTree" (click)="isCollapsedRobotInvestigate = !isCollapsedRobotInvestigate;
-                isCollapsedRobotInvestigate2=false" [attr.aria-expanded]="!isCollapsedRobotInvestigate" aria-controls="collapseCodeTree">
-        {{selectedAttributeDropDown1}}&nbsp;
-      </button>
-      <div (click)="SetAttr1(nodeSelected)" class="dropdown-menu" id="collapseCodeTree" [ngbCollapse]="!isCollapsedRobotInvestigate">
-        <codesetSelector [IsMultiSelect]="false" [WhatIsSelectable]="'SetAttribute'" [MaxHeight]="500" (selectedNodeInTree)="CloseBMDropDown1()" [rootsOnly]="!CanOnlySelectRoots()"></codesetSelector>
+
+  <div class="d-flex gap-2">
+
+    <div class="col-6 border border-dark rounded mt-0 mx-0 mb-1 p-1 w-50 bg-light">
+      <h5 class="m-1 p-1 font-weight-bold col-12">Query</h5>
+      <div class="col-12">
+        <textarea id="queryForRobot" type="" name="queryForRobot" [(ngModel)]="queryInputForRobot" placeholder="Enter query here..." class="form-control col-12 mb-1"
+                  rows="7" wrap="soft"></textarea>
       </div>
-    </div>
-  </div>
 
-  <div class="col-12 row mx-0 border-bottom">
-    <div class="col-3 px-0 my-auto ">
-      Use the following text(s) to build the prompts:
     </div>
-    <div class="col-auto my-1 ml-2 rounded border border-info bg-whilte">
-      <label class="radio-multi-line-label mb-1"> <input type="radio" name="options" [(ngModel)]="selectedRobotInvestigateTextOption" value="title">{{TextFromInvestigateTextOption("title")}}</label>
-      <label class="radio-multi-line-label mb-1"> <input type="radio" name="options" [(ngModel)]="selectedRobotInvestigateTextOption" value="info">{{TextFromInvestigateTextOption("info")}}</label>
-      <label class="radio-multi-line-label mb-1"> <input type="radio" name="options" [(ngModel)]="selectedRobotInvestigateTextOption" value="highlighted">{{TextFromInvestigateTextOption("highlighted")}}</label>
-    </div>
-  </div>
 
-  @if (selectedRobotInvestigateTextOption !== 'title') {
-    <div class="row col-12 mt-1 mx-0">
-      <div class="my-auto col-3 px-0">Which code is the {{WhatToSubmitPartialText}} using?</div>
-      <div ngbDropdown class="d-inline-block col-6 col-sm-6 col-md-4 px-1">
-        <button class="btn alert-primary col-12  dropdown-toggle" id="dropdownTree2" (click)="isCollapsedRobotInvestigate2 = !isCollapsedRobotInvestigate2;
-                isCollapsedRobotInvestigate=false" [attr.aria-expanded]="!isCollapsedRobotInvestigate2" aria-controls="collapseCodeTree2">
-          {{selectedAttributeDropDown2}}&nbsp;
-        </button>
-        <div (click)="SetAttr2(nodeSelected)" class="dropdown-menu" id="collapseCodeTree2" [ngbCollapse]="!isCollapsedRobotInvestigate2">
-          <codesetSelector [IsMultiSelect]="false" [WhatIsSelectable]="'SetAttribute'" [MaxHeight]="500" (selectedNodeInTree)="CloseBMDropDown2()" [rootsOnly]="!CanOnlySelectRoots()"></codesetSelector>
+
+    <div class="border border-dark rounded mt-0 mx-0 mb-1 p-1 w-50 bg-light">
+      <button class="page-link rounded pt-1 pb-1 mb-1 float-right"
+              (click)="BackToMain()" style="z-index:10;">
+        Close/back
+      </button>
+
+      <h5 class="m-1 p-1 font-weight-bold">Settings</h5>
+
+      <div class="row mx-0 align-items-center mb-2">
+        <label class="col-12 col-md-4 px-2 mb-1 mb-md-0">Sample size</label>
+        <div class="col-12 col-md-8">
+          <kendo-numerictextbox [(ngModel)]="sampleSize"
+                                [min]="1" [format]="'n0'"
+                                [max]="selectedRobotInvestigateTextOption !== 'title' ? 300 : 150"
+                                [autoCorrect]="true"
+                                class="border border-dark rounded"
+                                style="width: 110px;">
+          </kendo-numerictextbox>
         </div>
       </div>
-    </div>
-  }
 
-  <div class="col-12 mt-1">
-    <button class="btn btn-outline-danger m-0 p-0 px-1 " [disabled]="CannotRunRobotInvestigate" (click)="RunRobotInvestigateCommand()">
-      @if (!busyInvestigating) {
-        <span>Submit query</span>
-        } @if (busyInvestigating) {
-        <span>Investigating...</span>
-      }
-      @if (busyInvestigating) {
-        <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-      }
-    </button>
-  </div>
-</div>
-<div class="border border-primary rounded m-0 p-1 mb-1 col-12 bg-light ">
-  <div class="row px-1 mx-0">
-    <div class="mx-auto row">
-      <button class="btn btn-sm btn-outline-success mx-1" [disabled]="!CanGoToPrevious" (click)="CurrentIndexInResults = 0">|<</button>
-      <button class="btn btn-sm btn-outline-success mx-1" [disabled]="!CanGoToPrevious" (click)="CurrentIndexInResults = CurrentIndexInResults - 1"><</button>
-      <div class="my-auto mx-1">Showing result {{CurrentIndexInResults + 1}} of {{ResultsFromRobot.length}}</div>
-      <button class="btn btn-sm btn-outline-success mx-1" [disabled]="!CanGoToNext" (click)="CurrentIndexInResults = CurrentIndexInResults + 1">></button>
-      <button class="btn btn-sm btn-outline-success mx-1" [disabled]="!CanGoToNext" (click)="CurrentIndexInResults = ResultsFromRobot.length - 1">>|</button>
-      <button (click)="SaveCurrentResult()" [disabled]="!CurrentResult"
-        title="Save as Html (Supports opening in Word)"
-        type="button" class="btn btn-sm btn-outline-primary py-0 px-1 my-auto mx-1">
-        <kendo-icon name="save"></kendo-icon>
-      </button>
-    </div>
-  </div>
-  @if (CurrentResult) {
-    <div style="max-height: 40vh; overflow: auto;">
-      <div class="row mx-1 px-1">
-        <div class="font-weight-bold col-auto my-auto px-0">Query:</div>
-        <div class="rounded border border-info small px-1 bg-white col-auto mb-1">{{CurrentResult.queryForRobot}}</div>
-      </div>
-      <div class="row mx-1 px-1">
-        <div class="font-weight-bold my-auto">Item IDs used:</div>
-        <div class="rounded border border-info small px-1 bg-white col-auto mb-1">{{CurrentResult.returnItemIdList}}</div>
-      </div>
-      <div class="row mx-1 px-1">
-        <div class="col-auto row">
-          <div class="font-weight-bold my-auto">Grab text from:</div>
-          <div class="rounded border border-info small px-1 bg-white mb-1">{{TextFromInvestigateTextOption(CurrentResult.getTextFrom)}}</div>
+      <div class="row mx-0 align-items-center mb-2">
+        <label class="col-12 col-md-4 px-2 mb-1 mb-md-0">Robot</label>
+        <div class="col-12 col-md-8">
+          <select class="form-control" (change)="RobotChanged($event)">
+            <option value="">Please select</option>
+            @for (r of RobotsList; track r.robotId) {
+            <option [value]="r.robotName"
+                    [selected]="r.robotName == RobotSettings.robotName"
+                    [disabled]="r.isRetired">
+              {{ r.robotName }}
+            </option>
+            }
+          </select>
         </div>
-        @if (CurrentResult.getTextFrom != 'title') {
-          <div class="col-auto mx-1 px-1 row">
-            <div class="font-weight-bold my-auto">Using this code:</div>
-            <div class="rounded border border-info small px-1 bg-white mb-1">{{TextFromAttributeId(CurrentResult.textFromThisAttribute)}}</div>
+      </div>
+
+      <div class="row mx-0 align-items-center mb-2">
+        <label class="col-12 col-md-4 px-2 mb-1 mb-md-0">Use items with this code</label>
+        <div ngbDropdown class="col-12 col-md-8">
+          <button class="btn alert-primary w-100 dropdown-toggle" id="dropdownTree"
+                  (click)="isCollapsedRobotInvestigate = !isCollapsedRobotInvestigate;
+                       isCollapsedRobotInvestigate2 = false">
+            {{ selectedAttributeDropDown1 }}&nbsp;
+          </button>
+          <div (click)="SetAttr1(nodeSelected)" class="dropdown-menu" id="collapseCodeTree"
+               [ngbCollapse]="!isCollapsedRobotInvestigate">
+            <codesetSelector [IsMultiSelect]="false" [WhatIsSelectable]="'SetAttribute'"
+                             [MaxHeight]="500" (selectedNodeInTree)="CloseBMDropDown1()"
+                             [rootsOnly]="!CanOnlySelectRoots()">
+            </codesetSelector>
           </div>
-        }
-        <div class="col-auto mx-1 px-1 row">
-          <div class="font-weight-bold my-auto">Sample Size:</div>
-          <div class="rounded border border-info small px-1 bg-white mb-1">{{CurrentResult.sampleSize}}</div>
         </div>
       </div>
-      <div class="row mx-1 px-1">
-        <div class="font-weight-bold my-auto">Model used:</div>
-        <div class="rounded border border-info small px-1 bg-white col-auto mb-1">{{CurrentResult.robotName}}</div>
+
+      <div class="row mx-0 align-items-center mb-2">
+        <div class="col-12 col-md-4 px-2 mb-1 mb-md-0">
+          Use the following text(s) to build the prompts
+        </div>
+        <div class="col-12 col-md-8">
+          <div class="rounded border border-info p-2">
+            <label class="d-block mb-1">
+              <input type="radio" name="options"
+                     [(ngModel)]="selectedRobotInvestigateTextOption" value="title">
+              {{ TextFromInvestigateTextOption("title") }}
+            </label>
+            <label class="d-block mb-1">
+              <input type="radio" name="options"
+                     [(ngModel)]="selectedRobotInvestigateTextOption" value="info">
+              {{ TextFromInvestigateTextOption("info") }}
+            </label>
+            <label class="d-block mb-1">
+              <input type="radio" name="options"
+                     [(ngModel)]="selectedRobotInvestigateTextOption" value="highlighted">
+              {{ TextFromInvestigateTextOption("highlighted") }}
+            </label>
+          </div>
+        </div>
       </div>
-      <div class="m-1 p-1 font-weight-bold col-12">Results</div>
-      <div class="m-1 p-1 rounded border border-primary bg-white" [innerHTML]="CurrentResult.returnResultText"></div>
+
+      @if (selectedRobotInvestigateTextOption !== 'title') {
+      <div class="row mx-0 align-items-center mb-2">
+        <label class="col-12 col-md-4 px-2 mb-1 mb-md-0">
+          Which code is the {{ WhatToSubmitPartialText }} using?
+        </label>
+        <div ngbDropdown class="col-12 col-md-8">
+          <button class="btn alert-primary w-100 dropdown-toggle" id="dropdownTree2"
+                  (click)="isCollapsedRobotInvestigate2 = !isCollapsedRobotInvestigate2;
+                         isCollapsedRobotInvestigate = false">
+            {{ selectedAttributeDropDown2 }}&nbsp;
+          </button>
+          <div (click)="SetAttr2(nodeSelected)" class="dropdown-menu" id="collapseCodeTree2"
+               [ngbCollapse]="!isCollapsedRobotInvestigate2">
+            <codesetSelector [IsMultiSelect]="false" [WhatIsSelectable]="'SetAttribute'"
+                             [MaxHeight]="500" (selectedNodeInTree)="CloseBMDropDown2()"
+                             [rootsOnly]="!CanOnlySelectRoots()">
+            </codesetSelector>
+          </div>
+        </div>
+      </div>
+      }
+      <div class="row mx-0 align-items-center mb-2">
+        <button class="btn btn-outline-danger m-0 p-0 px-1 " [disabled]="CannotRunRobotInvestigate" (click)="RunRobotInvestigateCommand()">
+          @if (!busyInvestigating) {
+          <span>Submit query</span>
+          } @if (busyInvestigating) {
+          <span>Investigating...</span>
+          }
+          @if (busyInvestigating) {
+          <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+          }
+        </button>
+      </div>
     </div>
-  }
-  @if (!CurrentResult) {
-    <div>No results yet</div>
-  }
-</div>
-</div>
-<statusbar class="row card p-0 ml-1 mr-1 mt-1 mb-2 card-body" ></statusbar>
+  </div>
+
+    <div class="border border-primary rounded m-0 p-1 mb-1 col-12 bg-light ">
+
+      <div class="border border-primary rounded m-0 p-1 mb-1 col-12 bg-light">
+        @if (Investigations.length > 0) {
+        <kendo-grid [data]="Investigations">
+          <kendo-grid-column field="reportName" title="Report" [width]="500">
+            <ng-template kendoGridCellTemplate let-dataItem>
+              <div (click)="ReportNameEdit(dataItem.investigateId, dataItem.reportName)" class="btn btn-sm btn-light">
+                <kendo-icon name="pencil"></kendo-icon>
+              </div>
+              {{dataItem.reportName}}
+            </ng-template>
+          </kendo-grid-column>
+          <kendo-grid-column field="robotName" title="Robot"></kendo-grid-column>
+
+          <kendo-grid-column field="createdOn" title="Created by">
+            <ng-template kendoGridCellTemplate let-dataItem>
+              {{ dataItem.contactName }}
+            </ng-template>
+          </kendo-grid-column>
+
+          <kendo-grid-column field="createdOn" title="Date">
+            <ng-template kendoGridCellTemplate let-dataItem>
+              {{ dataItem.createdOn | date:'shortDate' }}
+            </ng-template>
+          </kendo-grid-column>
+
+          <kendo-grid-column field="nItems" title="Sample size" [width]="110"></kendo-grid-column>
+          <kendo-grid-column title="Delete" [width]="90" [sortable]="false">
+            <ng-template kendoGridCellTemplate let-dataItem>
+              <button class="btn btn-sm btn-outline-danger"
+                      (click)="ConfirmDeleteInvestigation(dataItem)">
+                Delete
+              </button>
+            </ng-template>
+          </kendo-grid-column>
+          <kendo-grid-column title="Save" [width]="90" [sortable]="false">
+            <ng-template kendoGridCellTemplate let-dataItem>
+              <button class="btn btn-sm btn-outline-primary"
+                      [disabled]="!dataItem.reportSave"
+                      (click)="SaveInvestigation(dataItem)">
+                Save
+              </button>
+            </ng-template>
+          </kendo-grid-column>
+          <kendo-grid-column title="Report" [width]="100" [sortable]="false">
+            <ng-template kendoGridCellTemplate let-dataItem>
+              <button class="btn btn-sm btn-outline-primary"
+                      (click)="SelectInvestigation(dataItem.investigateId)">
+                View
+              </button>
+            </ng-template>
+          </kendo-grid-column>
+        </kendo-grid>
+        } @else {
+        <div>No saved investigations yet.</div>
+        }
+      </div>
+      <div class="rounded border border-info alert-info small">
+        This feature enables you to look <i>across</i> your studies using a large language model. It can be useful for e.g. tool development and getting a sense of the main themes and topics your documents contain. In line with the <a href="https://www.raise-evidencesynthesis-ai.org" target="_blank">RAISE guidance</a>, it should <b>not</b> be used to replace any task usually done manually. Please use the feedback link at the top of the page to let us know what you think about this feature, whether it is helpful, potentially risky, and if there is anything else you would like to see added.
+      </div>
+
+    </div>
+  </div>
+@if (InvestigateDialogVisible && SelectedInvestigation) {
+<kendo-dialog title="Selected report"
+              [width]="1100"
+              [height]="800"
+              (close)="CloseInvestigateDialog()">
+  <div class="investigate-report p-3"
+       (mouseover)="ShowItemTooltip($event)"
+       (mouseout)="HideItemTooltip($event)"
+       [innerHTML]="SelectedInvestigation.reportDisplay">
+  </div>
+</kendo-dialog>
+}

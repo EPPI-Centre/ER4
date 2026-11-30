@@ -13,6 +13,7 @@ using System.Linq;
 using System.Security.Claims;
 using System.Security.Principal;
 using System.Threading.Tasks;
+using static ERxWebClient2.Controllers.ClassifierController;
 using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace ERxWebClient2.Controllers
@@ -179,14 +180,12 @@ namespace ERxWebClient2.Controllers
                 _logger.LogException(e, "RobotInvestigateCommand error");
                 return StatusCode(500, e.Message);
             }
-
         }
 
         [EnableRateLimiting("MaxCostEndpoints")]
         [HttpPost("[action]")]
         public IActionResult EnqueueRobotOpenAIBatch([FromBody] RobotOpenAiQueueBatchJobCommandJson data)
         {
-
             try
             {
                 if (!SetCSLAUser4Writing()) return Unauthorized();
@@ -348,6 +347,66 @@ namespace ERxWebClient2.Controllers
         }
 
         // ******************************* end OpenAI prompt evaluation ********************************************
+
+        // start investigate robot commands
+        [HttpGet("[action]")]
+        public IActionResult GetInvestigateList()
+        {
+            try
+            {
+                if (!SetCSLAUser()) return Unauthorized();
+
+                InvestigateList result = DataPortal.Fetch<InvestigateList>();
+                return Ok(result);
+            }
+            catch (Exception e)
+            {
+                _logger.LogException(e, "GetInvestigateList error");
+                return StatusCode(500, e.Message);
+            }
+        }
+
+        [HttpPost("[action]")]
+        public IActionResult DeleteInvestigate([FromBody] SingleIntCriteria crit)
+        {
+            try
+            {
+                if (!SetCSLAUser4Writing()) return Unauthorized();
+
+                DataPortal<Investigate> dp = new DataPortal<Investigate>();
+                dp.Delete(new SingleCriteria<Investigate, int>(crit.Value));
+                return Ok();
+            }
+            catch (Exception e)
+            {
+                _logger.LogException(e, "DeleteInvestigate error");
+                return StatusCode(500, e.Message);
+            }
+        }
+
+        
+        [HttpPost("[action]")]
+        public IActionResult UpdateInvestigateName([FromBody] JSONInvestigateName data)
+        {
+            try
+            {
+                if (SetCSLAUser4Writing())
+                {
+                    DataPortal<Investigate> dp = new DataPortal<Investigate>();
+                    Investigate res = dp.Fetch(new SingleCriteria<Investigate, int>(data.InvestigateId));
+                    if (res.InvestigateId == 0 || res.InvestigateId != data.InvestigateId) return NotFound();
+                    res.ReportName = data.InvestigateName;
+                    res = res.Save(); // asking object to save itself
+                    return Ok(true);
+                }
+                else return Forbid();
+            }
+            catch (Exception e)
+            {
+                _logger.LogException(e, "Contact data portal error");
+                return StatusCode(500, e.Message);
+            }
+        }
     }
 }
 
@@ -377,7 +436,9 @@ public class RobotInvestigateCommandJson
     public string queryForRobot = "";
     public string getTextFrom = "";
     public Int64 itemsWithThisAttribute;
+    public string itemsWithThisAttributeName = "";
     public Int64 textFromThisAttribute;
+    public string textFromThisAttributeName = "";
     public int sampleSize = 20;
     public string returnMessage = "";
     public string returnResultText = "";
@@ -385,7 +446,7 @@ public class RobotInvestigateCommandJson
     public RobotInvestigateCommand GetRobotInvestigateCommand()
     {
         RobotCoderReadOnly robot = DataPortal.Fetch<RobotCoderReadOnly>(new SingleCriteria<RobotCoderReadOnly, string>(robotName));
-        RobotInvestigateCommand res = new RobotInvestigateCommand(robot, queryForRobot, getTextFrom, itemsWithThisAttribute, textFromThisAttribute, sampleSize);
+        RobotInvestigateCommand res = new RobotInvestigateCommand(robot, queryForRobot, getTextFrom, itemsWithThisAttribute, itemsWithThisAttributeName, textFromThisAttribute, textFromThisAttributeName, sampleSize);
         return res;
     }
 }
@@ -416,4 +477,9 @@ public class RobotOpenAiQueueBatchJobEvaluationCommandJson
     public string reviewSetHtml { get; set; } = "";
     public Int64 goldStandardAttributeId;
     public string goldStandardAttributeName { get; set; } = "";
+}
+public class JSONInvestigateName
+{
+    public int InvestigateId = 0;
+    public string InvestigateName = "";
 }

@@ -22,3 +22,26 @@ code {
 .radio-multi-line-label input {
   margin-right: 10px;
 }
+.investigate-item-reference {
+  position: relative;
+  color: #0d6efd;
+  text-decoration: underline;
+  cursor: help;
+}
+
+.investigate-item-tooltip {
+  position: fixed;
+  z-index: 20000;
+  max-width: min(320px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid #777;
+  border-radius: 4px;
+  background: #f9de7e;
+  color: #222;
+  box-shadow: 0 2px 6px #0003;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}

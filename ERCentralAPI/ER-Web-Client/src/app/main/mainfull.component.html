@@ -235,9 +235,9 @@
                     </kendo-toolbar-buttongroup>
                     <kendo-toolbar-button text="Run Reports" class="ml-0 mr-0" [icon]="RunReportsShow2 ? 'chevron-up' : 'chevron-down'"
                     (click)="RunConfigurableReports2()" [selected]="RunReportsShow2"></kendo-toolbar-button>
-                    @if (CanShowRobotInvestigate) {
-                      <kendo-toolbar-button [text]="'Investigate'" (click)="GoToInvestigate()" [disabled]="!HasWriteRights"></kendo-toolbar-button>
-                    }
+                    
+                     <kendo-toolbar-button [text]="'Investigate'" (click)="GoToInvestigate()" [disabled]="!HasWriteRights"></kendo-toolbar-button>
+                    
                   </kendo-toolbar>
                 </div>
                 @if (RunReportsShow2) {

@@ -44,7 +44,9 @@ namespace BusinessLibrary.BusinessClasses
         private string _queryForRobot = "";
         private string _getTextFrom = "";
         private Int64 _itemsWithThisAttribute;
+        private string _itemsWithThisAttributeName;
         private Int64 _textFromThisAttribute;
+        private string _textFromThisAttributeName;
         private int _sampleSize = 50;
         private string _returnMessage = "";
         private string _returnResultText = "";
@@ -58,6 +60,8 @@ namespace BusinessLibrary.BusinessClasses
         private int _jobOwnerId = 0;
         private int _robotContactId = 0;
         private bool _Succeded = false;
+        private int _newInvestigateId = 0;
+        private string _reportTitle = "";
 
         public static readonly PropertyInfo<RobotCoderReadOnly> RobotCoderProperty = RegisterProperty<RobotCoderReadOnly>(new PropertyInfo<RobotCoderReadOnly>("RobotCoder", "RobotCoder"));
         public RobotCoderReadOnly RobotCoder
@@ -91,6 +95,10 @@ namespace BusinessLibrary.BusinessClasses
         {
             get { return _textFromThisAttribute; }
         }
+        public string textFromThisAttributeName
+        {
+            get { return _textFromThisAttributeName; }
+        }
         public int sampleSize
         {
             get { return _sampleSize; }
@@ -108,18 +116,32 @@ namespace BusinessLibrary.BusinessClasses
         {
             get { return _Succeded; }
         }
+        public int newInvestiateId
+        {
+            get { return _newInvestigateId; }
+        }
+        public string reportTitle
+        {
+            get { return _reportTitle; }
+        }
+         
         
         public int RobotContactId { get { return _robotContactId; } }
-        public RobotInvestigateCommand(RobotCoderReadOnly robot, string queryForRobot, string getTextFrom, Int64 itemsWithThisAttribute, Int64 textFromThisAttribute, int sampleSize)
+        public RobotInvestigateCommand(RobotCoderReadOnly robot, string queryForRobot, string getTextFrom, Int64 itemsWithThisAttribute, string itemsWithThisAttributeName,
+            Int64 textFromThisAttribute, string textFromThisAttributeName, int sampleSize,
+            string ReportTitle = "")
         {
             RobotCoder = robot;
             _queryForRobot = queryForRobot;
             _getTextFrom = getTextFrom;
             _itemsWithThisAttribute = itemsWithThisAttribute;
+            _itemsWithThisAttributeName = itemsWithThisAttributeName;
             _textFromThisAttribute = textFromThisAttribute;
+            _textFromThisAttributeName = textFromThisAttributeName;
             _sampleSize = sampleSize;
             _returnMessage = "";
             _returnResultText = "";
+            _reportTitle = ReportTitle;
         }
         
 
@@ -130,6 +152,8 @@ namespace BusinessLibrary.BusinessClasses
             info.AddValue("_getTextFrom", _getTextFrom);
             info.AddValue("_itemsWithThisAttribute", _itemsWithThisAttribute);
             info.AddValue("_textFromThisAttribute", _textFromThisAttribute);
+            info.AddValue("_itemsWithThisAttributeName", _itemsWithThisAttributeName);
+            info.AddValue("_textFromThisAttributeName", _textFromThisAttributeName);
             info.AddValue("_sampleSize", _sampleSize);
             info.AddValue("_returnMessage", _returnMessage);
             info.AddValue("_returnResultText", _returnResultText);
@@ -142,6 +166,8 @@ namespace BusinessLibrary.BusinessClasses
             info.AddValue("_jobOwnerId", _jobOwnerId);
             info.AddValue("_robotContactId", _robotContactId);
             info.AddValue("_Succeded", _Succeded);
+            info.AddValue("_newInvestigateId", _newInvestigateId);
+            info.AddValue("_reportTitle", _reportTitle);
         }
         protected override void OnSetState(Csla.Serialization.Mobile.SerializationInfo info, StateMode mode)
         {
@@ -149,6 +175,8 @@ namespace BusinessLibrary.BusinessClasses
             _getTextFrom = info.GetValue<string>("_getTextFrom");
             _itemsWithThisAttribute = info.GetValue<Int64>("_itemsWithThisAttribute");
             _textFromThisAttribute = info.GetValue<Int64>("_textFromThisAttribute");
+            _itemsWithThisAttributeName = info.GetValue<string>("_itemsWithThisAttributeName");
+            _textFromThisAttributeName = info.GetValue<string>("_textFromThisAttributeName");
             _sampleSize = info.GetValue<Int16>("_sampleSize");
             _returnMessage = info.GetValue<string>("_returnMessage");
             _returnResultText = info.GetValue<string>("_returnResultText");
@@ -161,6 +189,8 @@ namespace BusinessLibrary.BusinessClasses
             _jobOwnerId = info.GetValue<int>("_jobOwnerId");
             _robotContactId = info.GetValue<int>("_robotContactId");
             _Succeded = info.GetValue<bool>("_Succeded");
+            _newInvestigateId = info.GetValue<int>("_newInvestigateId");
+            _reportTitle = info.GetValue<string>("_reportTitle");
         }
 
 
@@ -435,6 +465,7 @@ namespace BusinessLibrary.BusinessClasses
             catch (OperationCanceledException e)
             {
                 ErrorLogSink("Cancelling RobotOpenAICommand while awaiting for the OpenAI API to answer.");
+                _returnMessage = "No result due to the LLM taking too long to respond";
                 return false; //we'll detect the cancellation request elsewhere
             }
             if (response.IsSuccessStatusCode == false)
@@ -456,11 +487,93 @@ namespace BusinessLibrary.BusinessClasses
 
             _returnMessage = "Completed " + "without errors. (" + generatedText.usage.UsageMessage() + ")";
             _returnResultText = responses.ToString();
-            //if (!_returnResultText.Contains("<TABLE") || !_returnResultText.Contains("<table"))
-            //{
-            //    _returnResultText = _returnResultText.Replace(Environment.NewLine, "<br/>").Replace("\n", "<br/>");
-            //}
+
+
+            string repName = CreateReportTitle(queryForRobot) + "...";
+
+            var itemDetails = GetItemCitationDetails();
+
+            string reportSave = BuildInvestigateReportHtml(repName, responses);
+            string citedMarkdown = AddItemCitationTooltips(generatedText.Content, itemDetails);
+            string citedResultHtml = Markdown.ToHtml(citedMarkdown, pipeline);
+            string reportDisplay = BuildInvestigateReportHtml(repName, citedResultHtml);
+
+            Investigate newInv = new Investigate
+            {
+                ReportName = repName,
+                RobotName = RobotName,
+                NItems = sampleSize,
+                ReportDisplay = reportDisplay,
+                ReportSave = reportSave
+            };
+            newInv = newInv.Save();
+            _newInvestigateId = newInv.InvestigateId;
+
             return result;
+        }
+
+        private string BuildInvestigateReportHtml(string repName, string resultHtml)
+        {
+            string Encode(string value) => WebUtility.HtmlEncode(value ?? "");
+
+            string textSource = _getTextFrom switch
+            {
+                "title" => "Title and Abstract",
+                "info" => "'Info' boxes",
+                "highlighted" => "Highlighted text from documents",
+                _ => "N/A"
+            };
+
+            var report = new StringBuilder();
+            report.Append("<html><body><h2><!--INVESTIGATE_TITLE_START-->")
+              .Append(Encode(repName))
+              .Append("<!--INVESTIGATE_TITLE_END--></h2>");
+
+            string queryHtml = Encode(_queryForRobot)
+                    .Replace("\r\n", "<br />")
+                    .Replace("\n", "<br />")
+                    .Replace("\r", "<br />");
+
+            report.Append("<h3>Query</h3><p>")
+                  .Append(queryHtml)
+                  .Append("</p>");
+
+            report.Append("<p><strong>Robot:</strong> ")
+                  .Append(Encode(RobotName))
+                  .Append("</p>");
+
+            report.Append("<p><strong>Grab text from:</strong> ")
+                  .Append(Encode(textSource))
+                  .Append("</p>");
+
+            if (_getTextFrom != "title")
+            {
+                string attribute = string.IsNullOrWhiteSpace(_textFromThisAttributeName)
+                    ? "N/A"
+                    : $"{_textFromThisAttributeName} (ID: {_textFromThisAttribute})";
+
+                report.Append("<p><strong>Using this code:</strong> ")
+                      .Append(Encode(attribute))
+                      .Append("</p>");
+            }
+
+            report.Append("<p><strong>Sample size:</strong> ")
+                  .Append(_sampleSize)
+                  .Append("</p>");
+
+            report.Append("<h3>Result</h3>")
+                  .Append("<div style='border:1px solid black; margin:5px; padding:5px;'>")
+                  .Append(resultHtml)
+                  .Append("</div>");
+
+            report.Append("<p style='font-size:small;'>")
+                  .Append("<!--INVESTIGATE_ITEM_IDS_START-->")
+                  .Append("<strong>Item IDs used:</strong> ")
+                  .Append(Encode(_returnItemIdList.Replace(",", ", ")))
+                  .Append("<!--INVESTIGATE_ITEM_IDS_END-->")
+                  .Append("</p></body></html>");
+
+            return report.ToString();
         }
 
         private string getUserPrompt(int ReviewId)
@@ -518,6 +631,22 @@ namespace BusinessLibrary.BusinessClasses
             return retVal;
         }
 
+        // LLM put the stuff making sure we get text not HTML
+        private static string CreateReportTitle(string prompt)
+        {
+            string plainText = WebUtility.HtmlDecode(prompt ?? "");
+            plainText = Regex.Replace(plainText, @"<\/?[A-Za-z][^>]*>", " ");
+            plainText = Regex.Replace(plainText, @"\s+", " ").Trim();
+
+            if (plainText.Length == 0) return "Investigate report";
+
+            Match sentence = Regex.Match(plainText, @"^.*?[.!?](?=\s|$)");
+            if (sentence.Success) return sentence.Value.Trim();
+
+            string[] words = plainText.Split(' ');
+            return string.Join(" ", words.Take(10));
+        }
+
         private static readonly Regex BooleanPromptRx = new Regex(@": ?boolean ?\/\/");
 
         private string blobConnection = AzureSettings.blobConnection;
@@ -544,6 +673,81 @@ namespace BusinessLibrary.BusinessClasses
                     command.ExecuteNonQuery();
                 }
             }
+        }
+
+        private sealed class ItemCitationDetails
+        {
+            public string ShortTitle { get; set; } = "";
+            public string Title { get; set; } = "";
+        }
+
+        private Dictionary<long, ItemCitationDetails> GetItemCitationDetails()
+        {
+            var items = new Dictionary<long, ItemCitationDetails>();
+
+            if (string.IsNullOrWhiteSpace(_returnItemIdList))
+                return items;
+
+            using (var connection = new SqlConnection(DataConnection.ConnectionString))
+            using (var command = new SqlCommand("st_ItemListFromIds", connection))
+            {
+                command.CommandType = System.Data.CommandType.StoredProcedure;
+                command.Parameters.Add(new SqlParameter("@ReviewId", SqlDbType.Int)
+                {
+                    Value = _reviewId
+                });
+                command.Parameters.Add(new SqlParameter("@ItemIds", SqlDbType.NVarChar, -1)
+                {
+                    Value = _returnItemIdList
+                });
+
+                connection.Open();
+
+                using (var reader = new SafeDataReader(command.ExecuteReader()))
+                {
+                    while (reader.Read())
+                    {
+                        long itemId = reader.GetInt64("ITEM_ID");
+                        items[itemId] = new ItemCitationDetails
+                        {
+                            ShortTitle = reader.GetString("SHORT_TITLE") ?? "",
+                            Title = reader.GetString("TITLE") ?? ""
+                        };
+                    }
+                }
+            }
+
+            return items;
+        }
+
+        private static readonly Regex ItemIdRegex = new Regex(
+            @"(?<!\w)(?<id>[0-9]{5,})(?!\w)",
+            RegexOptions.Compiled);
+
+        private string AddItemCitationTooltips(
+            string markdown,
+            Dictionary<long, ItemCitationDetails> itemDetails)
+        {
+            return ItemIdRegex.Replace(markdown ?? "", match =>
+            {
+                if (!long.TryParse(match.Groups["id"].Value, out long itemId) ||
+                    itemId <= 10000 ||
+                    !itemDetails.TryGetValue(itemId, out ItemCitationDetails details))
+                {
+                    return match.Value;
+                }
+
+                string tooltip = string.Join(" ",
+                    new[] { details.ShortTitle, details.Title }
+                        .Where(text => !string.IsNullOrWhiteSpace(text)));
+
+                if (string.IsNullOrWhiteSpace(tooltip))
+                    return match.Value;
+
+                return $"<span class=\"investigate-item-reference\" tabindex=\"0\" " +
+                   $"aria-label=\"{WebUtility.HtmlEncode(tooltip)}\" " +
+                   $"data-tooltip=\"{WebUtility.HtmlEncode(tooltip)}\">{match.Value}</span>";
+            });
         }
 
 #endif
