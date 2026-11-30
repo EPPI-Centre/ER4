@@ -6,7 +6,7 @@ BEGIN
     (
         [INVESTIGATE_ID] int IDENTITY(1,1) NOT NULL,
         [REVIEW_ID] int NULL,
-        [CONTACT_ID] int NULL,
+        [CONTACT_NAME] NVARCHAR(255) NULL,
         [REPORT_NAME] nvarchar(255) NULL,
         [CREATED_ON] date NULL,
         [N_ITEMS] int NULL,
