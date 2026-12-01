@@ -8,6 +8,7 @@ import { EventEmitterService } from '../services/EventEmitter.service';
 import { Subscription } from 'rxjs';
 import { NotificationService } from '@progress/kendo-angular-notification';
 import { Helpers } from '../helpers/HelperMethods';
+import { ConfirmationDialogService } from '../services/confirmation-dialog.service';
 
 
 @Component({
@@ -26,7 +27,8 @@ export class ODSSearchComponent implements OnInit, OnDestroy {
         private CodesetStatisticsService: CodesetStatisticsService,
         private SourcesService: SourcesService,
         private ReviewerIdentityServ: ReviewerIdentityService,
-        private notificationService: NotificationService
+        private notificationService: NotificationService,
+        private confirmationDialogService: ConfirmationDialogService    
     ) {    }
 
     ngOnInit() {
@@ -256,7 +258,52 @@ export class ODSSearchComponent implements OnInit, OnDestroy {
     return false;
   }
 }
+isTurtleUrl(input: string): boolean {
+  try
+  {
+    const trimmed = (input ?? '').trim();
+    const { protocol, hostname, pathname } = new URL(trimmed);
+  return (protocol === 'https:' || protocol === 'http:') &&
+    (hostname === 'evidence-repository.org' || hostname.endsWith('.evidence-repository.org')) &&
+    pathname.toLowerCase().endsWith('.ttl');
+  }
+  catch {
+    return false;
+  }
+}
+ImportTurtle(): void {
+  const url = this.TurtleURLString.trim();
+  if (!this.CanWrite() || !this.isTurtleUrl(url)) return;
 
+  this.confirmationDialogService.confirm(
+    'Import Turtle file?',
+    'Import this Turtle vocabulary into the current review?',
+    false,
+    '',
+    'Import',
+    'Cancel'
+  ).then((confirmed: boolean) => {
+    if (confirmed) {
+      this.SourcesService.ImportTurtle(url);
+    }
+  }).catch(() => {
+    // The dialog was dismissed.
+  });
+}
+
+showTurtleImporter: boolean = false;
+toggleTurtleImporterText: string = 'Show turtle importer';
+TurtleURLString: string = '';
+
+toggleTurtleImporter(){
+  this.showTurtleImporter = !this.showTurtleImporter;
+  if (this.showTurtleImporter){
+    this.toggleTurtleImporterText = 'Close turtle importer';
+  }
+  else{
+    this.toggleTurtleImporterText = 'Show turtle importer';
+  }
+}
 
 
 

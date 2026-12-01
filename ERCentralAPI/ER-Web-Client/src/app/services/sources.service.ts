@@ -706,6 +706,24 @@ export class SourcesService extends BusyAwareService implements OnDestroy {
     );
   }
 
+  public ImportTurtle(url: string): Promise<boolean> {
+  this._BusyMethods.push("ImportTurtle");
+
+  const body = JSON.stringify({ url: url.trim() });
+
+  return lastValueFrom(
+    this._httpC.post<void>(this._baseUrl + 'api/Sources/ImportTurtle', body)
+  ).then(
+    () => true,
+    error => {
+      this.modalService.GenericError(error);
+      return false;
+    }
+  ).finally(() => {
+    this.RemoveBusy("ImportTurtle");
+  });
+}
+
   // ********************************* END ODS SOURCE ****************************************
 
 

@@ -454,6 +454,37 @@ namespace ERxWebClient2.Controllers
             }
 
         }
+
+        [EnableRateLimiting("MaxCostEndpoints")]
+        [HttpPost("[action]")]
+        public IActionResult ImportTurtle([FromBody] TurtleImportRequest request)
+        {
+            try
+            {
+                if (!SetCSLAUser4Writing()) return Forbid();
+
+                var url = request?.Url?.Trim();
+                if (string.IsNullOrEmpty(url) ||
+                    !Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+                    uri.Scheme != Uri.UriSchemeHttps ||
+                    (uri.Host != "evidence-repository.org" &&
+                     !uri.Host.EndsWith(".evidence-repository.org", StringComparison.OrdinalIgnoreCase)) ||
+                    uri.Port != 443 ||
+                    !string.IsNullOrEmpty(uri.UserInfo) ||
+                    !uri.AbsolutePath.EndsWith(".ttl", StringComparison.OrdinalIgnoreCase))
+                {
+                    return BadRequest("Provide an HTTPS URL to a .ttl file on evidence-repository.org.");
+                }
+
+                DataPortal.Execute(new ODSImportTurtleCommand(uri.ToString()));
+                return Ok();
+            }
+            catch (Exception e)
+            {
+                _logger.LogException(e, "ImportTurtle error");
+                return StatusCode(500, "The Turtle import failed.");
+            }
+        }
     }
     public class JSONSource
     {
@@ -526,5 +557,9 @@ namespace ERxWebClient2.Controllers
         public int saveEnd = 0;
         public string summary = "";
         public IncomingItemsList ItemsList = new IncomingItemsList();
+    }
+    public class TurtleImportRequest
+    {
+        public string Url { get; set; } = "";
     }
 }

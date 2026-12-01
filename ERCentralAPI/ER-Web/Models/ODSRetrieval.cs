@@ -653,7 +653,8 @@ namespace BusinessLibrary.BusinessClasses
                     if (foundIt == false)
                     {
                         // we need to create /load up a new codeset for this linked data enhancement
-                        ReviewSet newRS = GetOrCreateReviewSet(e);
+                        ODSImportTurtleCommand importTurtle = new ODSImportTurtleCommand(e.content.vocabulary_uri); 
+                        ReviewSet newRS = importTurtle.GetOrCreateReviewSet();
                         if (newRS != null)
                         {
                             if (ReviewSets == null)
@@ -671,264 +672,55 @@ namespace BusinessLibrary.BusinessClasses
                 return true;
             }
         }
-        // GPT-6-Luna wrote the following functions *****************************************************
-        private static bool TryGetPropertyIgnoreCase(
-            System.Text.Json.JsonElement element,
-            string name,
-            out System.Text.Json.JsonElement value)
+        
+        
+        private Int64 SaveAttributeCode(string setURL, string extURL, int ReviewId, int ContactId, Int64 ItemId, string additionalText = "")
         {
-            if (element.ValueKind == System.Text.Json.JsonValueKind.Object)
+            Int64 ItemAttributeId = 0;
+            AttributeSet aset;
+            ReviewSet rs = this.ReviewSets.GetReviewSetFromExtURL(setURL);
+            if (rs != null)
             {
-                foreach (var property in element.EnumerateObject())
-                {
-                    if (property.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
-                    {
-                        value = property.Value;
-                        return true;
-                    }
-                }
-            }
-            value = default;
-            return false;
-        }
-
-        private static string GetJsonLdContextKey(System.Text.Json.JsonElement data)
-        {
-            if (!TryGetPropertyIgnoreCase(data, "@context", out var context))
-            {
-                return string.Empty;
-            }
-
-            return context.ValueKind == System.Text.Json.JsonValueKind.String
-                ? context.GetString() ?? string.Empty
-                : context.GetRawText();
-        }
-
-        private Dictionary<string, string> GetJsonLdPrefixes(System.Text.Json.JsonElement data)
-        {
-            var prefixes = new Dictionary<string, string>(StringComparer.Ordinal);
-            if (!TryGetPropertyIgnoreCase(data, "@context", out var context))
-            {
-                return prefixes;
-            }
-
-            if (context.ValueKind == System.Text.Json.JsonValueKind.String &&
-                context.GetString() is string contextUri &&
-                !string.IsNullOrWhiteSpace(contextUri))
-            {
-                string contextJson = FetchVocabulary(contextUri).GetAwaiter().GetResult();
-                using var contextDocument = System.Text.Json.JsonDocument.Parse(contextJson);
-                if (TryGetPropertyIgnoreCase(contextDocument.RootElement, "@context", out var remoteContext))
-                {
-                    AddJsonLdPrefixes(remoteContext, prefixes);
-                }
-                else
-                {
-                    AddJsonLdPrefixes(contextDocument.RootElement, prefixes);
-                }
+                // this *should* return the right attributeset
+                aset = rs.GetAttributeSetFromExtURL(extURL);
             }
             else
             {
-                AddJsonLdPrefixes(context, prefixes);
+                // but if it doesn't, we have a backup
+                aset = this.ReviewSets.GetAttributeSetFromExtURL(extURL);
             }
-
-            return prefixes;
-        }
-
-        private static void AddJsonLdPrefixes(
-            System.Text.Json.JsonElement context,
-            Dictionary<string, string> prefixes)
-        {
-            if (context.ValueKind == System.Text.Json.JsonValueKind.Array)
+            if (aset != null)
             {
-                foreach (var contextPart in context.EnumerateArray())
+                using (SqlConnection connection = new SqlConnection(DataConnection.ConnectionString))
                 {
-                    AddJsonLdPrefixes(contextPart, prefixes);
-                }
-                return;
-            }
-
-            if (context.ValueKind != System.Text.Json.JsonValueKind.Object)
-            {
-                return;
-            }
-
-            if (TryGetPropertyIgnoreCase(context, "@context", out var nestedContext))
-            {
-                AddJsonLdPrefixes(nestedContext, prefixes);
-            }
-
-            foreach (var property in context.EnumerateObject())
-            {
-                if (property.Name.StartsWith("@", StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                string? iri = null;
-                if (property.Value.ValueKind == System.Text.Json.JsonValueKind.String)
-                {
-                    iri = property.Value.GetString();
-                }
-                else if (property.Value.ValueKind == System.Text.Json.JsonValueKind.Object &&
-                         TryGetPropertyIgnoreCase(property.Value, "@id", out var idElement) &&
-                         idElement.ValueKind == System.Text.Json.JsonValueKind.String)
-                {
-                    iri = idElement.GetString();
-                }
-
-                if (!string.IsNullOrWhiteSpace(iri))
-                {
-                    prefixes[property.Name] = iri;
-                }
-            }
-        }
-
-        private static string? ExpandJsonLdIdentifier(
-            string identifier,
-            IReadOnlyDictionary<string, string> prefixes)
-        {
-            if (string.IsNullOrWhiteSpace(identifier))
-            {
-                return null;
-            }
-
-            int colonIndex = identifier.IndexOf(':');
-            if (colonIndex > 0 && prefixes.TryGetValue(identifier[..colonIndex], out var prefixIri))
-            {
-                return prefixIri + identifier[(colonIndex + 1)..];
-            }
-
-            if (System.Uri.TryCreate(identifier, UriKind.Absolute, out var absoluteUri) &&
-                (absoluteUri.Scheme == Uri.UriSchemeHttp ||
-                 absoluteUri.Scheme == Uri.UriSchemeHttps ||
-                 absoluteUri.Scheme == "urn"))
-            {
-                return absoluteUri.AbsoluteUri;
-            }
-
-            return null;
-        }
-
-        private static IEnumerable<(string Identifier, string AdditionalText)> EnumerateCodingAnnotations(
-            System.Text.Json.JsonElement element)
-        {
-            if (element.ValueKind == System.Text.Json.JsonValueKind.Object)
-            {
-                if (TryGetPropertyIgnoreCase(element, "codedValue", out var codedValue) &&
-                    codedValue.ValueKind == System.Text.Json.JsonValueKind.Object &&
-                    TryGetPropertyIgnoreCase(codedValue, "@id", out var idElement) &&
-                    idElement.ValueKind == System.Text.Json.JsonValueKind.String &&
-                    idElement.GetString() is string identifier)
-                {
-                    string additionalText =
-                        TryGetPropertyIgnoreCase(element, "supportingText", out var supportingText) &&
-                        supportingText.ValueKind == System.Text.Json.JsonValueKind.String
-                            ? supportingText.GetString() ?? string.Empty
-                            : string.Empty;
-
-                    yield return (identifier, additionalText);
-                }
-
-                foreach (var property in element.EnumerateObject())
-                {
-                    foreach (var annotation in EnumerateCodingAnnotations(property.Value))
+                    connection.Open();
+                    using (SqlCommand command = new SqlCommand("st_ItemAttributeInsert", connection))
                     {
-                        yield return annotation;
+                        command.CommandType = System.Data.CommandType.StoredProcedure;
+                        command.Parameters.Add(new SqlParameter("@CONTACT_ID", ContactId));
+                        command.Parameters.Add(new SqlParameter("@ADDITIONAL_TEXT", additionalText ?? string.Empty));
+                        command.Parameters.Add(new SqlParameter("@ATTRIBUTE_ID", aset.AttributeId));
+                        command.Parameters.Add(new SqlParameter("@SET_ID", aset.SetId));
+                        command.Parameters.Add(new SqlParameter("@ITEM_ID", ItemId));
+                        command.Parameters.Add(new SqlParameter("@REVIEW_ID", ReviewId));
+                        command.Parameters.Add(new SqlParameter("@ITEM_ARM_ID", (object)DBNull.Value));
+                        command.Parameters.Add(new SqlParameter("@NEW_ITEM_ATTRIBUTE_ID", 0));
+                        command.Parameters["@NEW_ITEM_ATTRIBUTE_ID"].Direction = System.Data.ParameterDirection.Output;
+                        command.Parameters.Add(new SqlParameter("@NEW_ITEM_SET_ID", 0));
+                        command.Parameters["@NEW_ITEM_SET_ID"].Direction = System.Data.ParameterDirection.Output;
+                        command.ExecuteNonQuery();
+                        if (command.Parameters["@NEW_ITEM_ATTRIBUTE_ID"].Value != DBNull.Value)
+                        {
+                            ItemAttributeId = (Int64)command.Parameters["@NEW_ITEM_ATTRIBUTE_ID"].Value;
+                        }
+                        Int64 _itemSetId = (Int64)command.Parameters["@NEW_ITEM_SET_ID"].Value;
                     }
+                    connection.Close();
                 }
             }
-            else if (element.ValueKind == System.Text.Json.JsonValueKind.Array)
-            {
-                foreach (var item in element.EnumerateArray())
-                {
-                    foreach (var annotation in EnumerateCodingAnnotations(item))
-                    {
-                        yield return annotation;
-                    }
-                }
-            }
-        }
-        // end luna created stuff
-        private ReviewSet GetOrCreateReviewSet(Enhancement e)
-        {
-            ReviewSet rs = ReviewSet.GetReviewSetFromExtURLAndReviewId(e.content.vocabulary_uri);
-            if (rs == null)
-            {
-                ReviewerIdentity ri = Csla.ApplicationContext.User.Identity as ReviewerIdentity;
-                rs = ReviewSet.NewReviewSet();
-                rs.SetName = "Vocabulary from evidence repository";
-                rs.SetDescription = "This vocabulary is sourced from the evidence repository";
-                rs.UserCanEditURLs = false;
-                rs.CodingIsFinal = true;
-                rs.SetTypeId = 3;
-                rs.ReviewId = ri.ReviewId;
-                rs.SetOrder = -1; // i.e. the stored procedure will set the order to the next available number
-                rs.ExtURL = e.content.vocabulary_uri;
-                rs.ExtType = "Vocabulary from evidence repository";
-                rs = rs.Save();
-                AddAttributesToNewCodeSet(e.content.vocabulary_uri, rs);
-            }
-            return rs;
+            return ItemAttributeId;
         }
 
-        private bool AddAttributesToNewCodeSet(string uri, ReviewSet rs)
-        {
-            string vocab = FetchVocabulary(uri).GetAwaiter().GetResult();
-            var roots = SkosTreeBuilder.Build(vocab);
-            ReviewerIdentity ri = Csla.ApplicationContext.User.Identity as ReviewerIdentity;
-
-            SaveAttributes(roots, null, rs, ri);
-            ReviewSet.ReviewSetFromDBCommonPart(rs);
-            return true;
-        }
-        private void SaveAttributes(IEnumerable<VocabularyNode> nodes, AttributeSet? parent, ReviewSet rs, ReviewerIdentity ri)
-        {
-            int order = 1;
-            
-            foreach (var node in nodes)
-            {
-                AttributeSet a = new AttributeSet
-                {
-                    SetId = rs.SetId,
-                    ParentAttributeId = parent != null ? parent.AttributeId : 0,
-                    AttributeTypeId = node.IsConceptScheme ? 1 : 2,
-                    AttributeSetDescription = node.Definition != null ? node.Definition : "",
-                    AttributeOrder = order,
-                    AttributeName = node.Label,
-                    AttributeDescription = node.Definition != null ? node.Definition : "",
-                    ExtURL = node.Uri,
-                    ExtType = node.IsConceptScheme ? "Concept Scheme" : "Concept",
-                    IsExclusive = false, // I have no idea what an exclusive attribute is!
-                    ContactId = ri.UserId,
-                    OriginalAttributeID = 0,
-                    OldestKnownId = 0
-                };
-                
-                // Save item and obtain its new object.
-                a = a.Save();
-                if (parent == null)
-                {
-                    if (rs.Attributes == null)
-                    {
-                        rs.Attributes = new AttributeSetList();
-                    }
-                    rs.Attributes.Add(a);
-                }
-                else
-                {
-                    if (parent.Attributes == null)
-                    {
-                        parent.Attributes = new AttributeSetList();
-                    }
-                    parent.Attributes.Add(a);
-                }
-                order++;
-
-                // Every child is a direct child of this node.
-                SaveAttributes(node.Children, a, rs, ri);
-            }
-        }
         // based on SaveOutcome from importjsoncommand.cs, but we don't have the notion of an individual data extraction, so the linked data doesn't tell us where the outcomes should go
         private void SaveOutcome(ImportJsonCommand.Outcome o, int ReviewId, int ContactId, Int64 ItemId, string VocabularyUri)
         {
@@ -1032,100 +824,7 @@ namespace BusinessLibrary.BusinessClasses
                 }
             }
         }
-        private Int64 SaveAttributeCode(string setURL, string extURL, int ReviewId, int ContactId, Int64 ItemId, string additionalText = "")
-        {
-            Int64 ItemAttributeId = 0;
-            AttributeSet aset;
-            ReviewSet rs = this.ReviewSets.GetReviewSetFromExtURL(setURL);
-            if (rs != null)
-            {
-                // this *should* return the right attributeset
-                aset = rs.GetAttributeSetFromExtURL(extURL);
-            }
-            else
-            {
-                // but if it doesn't, we have a backup
-                aset = this.ReviewSets.GetAttributeSetFromExtURL(extURL);
-            }
-            if (aset != null)
-            {
-                using (SqlConnection connection = new SqlConnection(DataConnection.ConnectionString))
-                {
-                    connection.Open();
-                    using (SqlCommand command = new SqlCommand("st_ItemAttributeInsert", connection))
-                    {
-                        command.CommandType = System.Data.CommandType.StoredProcedure;
-                        command.Parameters.Add(new SqlParameter("@CONTACT_ID", ContactId));
-                        command.Parameters.Add(new SqlParameter("@ADDITIONAL_TEXT", additionalText ?? string.Empty));
-                        command.Parameters.Add(new SqlParameter("@ATTRIBUTE_ID", aset.AttributeId));
-                        command.Parameters.Add(new SqlParameter("@SET_ID", aset.SetId));
-                        command.Parameters.Add(new SqlParameter("@ITEM_ID", ItemId));
-                        command.Parameters.Add(new SqlParameter("@REVIEW_ID", ReviewId));
-                        command.Parameters.Add(new SqlParameter("@ITEM_ARM_ID", (object)DBNull.Value));
-                        command.Parameters.Add(new SqlParameter("@NEW_ITEM_ATTRIBUTE_ID", 0));
-                        command.Parameters["@NEW_ITEM_ATTRIBUTE_ID"].Direction = System.Data.ParameterDirection.Output;
-                        command.Parameters.Add(new SqlParameter("@NEW_ITEM_SET_ID", 0));
-                        command.Parameters["@NEW_ITEM_SET_ID"].Direction = System.Data.ParameterDirection.Output;
-                        command.ExecuteNonQuery();
-                        if (command.Parameters["@NEW_ITEM_ATTRIBUTE_ID"].Value != DBNull.Value)
-                        {
-                            ItemAttributeId = (Int64)command.Parameters["@NEW_ITEM_ATTRIBUTE_ID"].Value;
-                        }
-                        Int64 _itemSetId = (Int64)command.Parameters["@NEW_ITEM_SET_ID"].Value;
-                    }
-                    connection.Close();
-                }
-            }
-            return ItemAttributeId;
-        }
-        //private async Task<string> FetchVocabulary(string uri)
-        //{
-        //    using var http = new HttpClient();
-        //    var response = await http.GetAsync(uri);
-        //    var body = await response.Content.ReadAsStringAsync();
 
-        //    if (!response.IsSuccessStatusCode)
-        //    {
-        //        // but we could handle explicitly
-        //        throw new InvalidOperationException($"Evidence Repository get vocab call failed: {(int)response.StatusCode} {body}");
-        //    }
-        //    return body;
-        //}
-        // Below is a version of FetchVocabulary that does some basic validation of the URI and handles exceptions more gracefully, providing clearer error messages. (GPT-6-Luna)
-        private async Task<string> FetchVocabulary(string uri)
-        {
-            if (!Uri.TryCreate(uri, UriKind.Absolute, out var vocabularyUri) ||
-                (vocabularyUri.Scheme != Uri.UriSchemeHttps &&
-                 vocabularyUri.Scheme != Uri.UriSchemeHttp))
-            {
-                throw new InvalidOperationException("The vocabulary URI is invalid or uses an unsupported scheme.");
-            }
-
-            try
-            {
-                using var http = new HttpClient();
-                using var response = await http.GetAsync(vocabularyUri);
-                string body = await response.Content.ReadAsStringAsync();
-
-                if (!response.IsSuccessStatusCode)
-                {
-                    throw new InvalidOperationException(
-                        $"Evidence Repository vocabulary request failed with HTTP " +
-                        $"{(int)response.StatusCode} ({response.ReasonPhrase}).");
-                }
-
-                return body;
-            }
-            catch (TaskCanceledException ex)
-            {
-                throw new InvalidOperationException("Evidence Repository vocabulary request timed out.", ex);
-            }
-            catch (HttpRequestException ex)
-            {
-                throw new InvalidOperationException(
-                    "Evidence Repository vocabulary request could not be completed.", ex);
-            }
-        }
 
         public class Identifier
         {
@@ -1274,6 +973,192 @@ namespace BusinessLibrary.BusinessClasses
                 _ => 1
             };
         }
+
+
+
+
+
+
+
+        // GPT-6-Luna wrote the following functions *****************************************************
+        private static bool TryGetPropertyIgnoreCase(
+            System.Text.Json.JsonElement element,
+            string name,
+            out System.Text.Json.JsonElement value)
+        {
+            if (element.ValueKind == System.Text.Json.JsonValueKind.Object)
+            {
+                foreach (var property in element.EnumerateObject())
+                {
+                    if (property.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+                    {
+                        value = property.Value;
+                        return true;
+                    }
+                }
+            }
+            value = default;
+            return false;
+        }
+
+        private static string GetJsonLdContextKey(System.Text.Json.JsonElement data)
+        {
+            if (!TryGetPropertyIgnoreCase(data, "@context", out var context))
+            {
+                return string.Empty;
+            }
+
+            return context.ValueKind == System.Text.Json.JsonValueKind.String
+                ? context.GetString() ?? string.Empty
+                : context.GetRawText();
+        }
+
+        private Dictionary<string, string> GetJsonLdPrefixes(System.Text.Json.JsonElement data)
+        {
+            var prefixes = new Dictionary<string, string>(StringComparer.Ordinal);
+            if (!TryGetPropertyIgnoreCase(data, "@context", out var context))
+            {
+                return prefixes;
+            }
+
+            if (context.ValueKind == System.Text.Json.JsonValueKind.String &&
+                context.GetString() is string contextUri &&
+                !string.IsNullOrWhiteSpace(contextUri))
+            {
+                string contextJson = ODSImportTurtleCommand.FetchVocabulary(contextUri).GetAwaiter().GetResult();
+                using var contextDocument = System.Text.Json.JsonDocument.Parse(contextJson);
+                if (TryGetPropertyIgnoreCase(contextDocument.RootElement, "@context", out var remoteContext))
+                {
+                    AddJsonLdPrefixes(remoteContext, prefixes);
+                }
+                else
+                {
+                    AddJsonLdPrefixes(contextDocument.RootElement, prefixes);
+                }
+            }
+            else
+            {
+                AddJsonLdPrefixes(context, prefixes);
+            }
+
+            return prefixes;
+        }
+
+        private static void AddJsonLdPrefixes(
+            System.Text.Json.JsonElement context,
+            Dictionary<string, string> prefixes)
+        {
+            if (context.ValueKind == System.Text.Json.JsonValueKind.Array)
+            {
+                foreach (var contextPart in context.EnumerateArray())
+                {
+                    AddJsonLdPrefixes(contextPart, prefixes);
+                }
+                return;
+            }
+
+            if (context.ValueKind != System.Text.Json.JsonValueKind.Object)
+            {
+                return;
+            }
+
+            if (TryGetPropertyIgnoreCase(context, "@context", out var nestedContext))
+            {
+                AddJsonLdPrefixes(nestedContext, prefixes);
+            }
+
+            foreach (var property in context.EnumerateObject())
+            {
+                if (property.Name.StartsWith("@", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                string? iri = null;
+                if (property.Value.ValueKind == System.Text.Json.JsonValueKind.String)
+                {
+                    iri = property.Value.GetString();
+                }
+                else if (property.Value.ValueKind == System.Text.Json.JsonValueKind.Object &&
+                         TryGetPropertyIgnoreCase(property.Value, "@id", out var idElement) &&
+                         idElement.ValueKind == System.Text.Json.JsonValueKind.String)
+                {
+                    iri = idElement.GetString();
+                }
+
+                if (!string.IsNullOrWhiteSpace(iri))
+                {
+                    prefixes[property.Name] = iri;
+                }
+            }
+        }
+
+        private static string? ExpandJsonLdIdentifier(
+            string identifier,
+            IReadOnlyDictionary<string, string> prefixes)
+        {
+            if (string.IsNullOrWhiteSpace(identifier))
+            {
+                return null;
+            }
+
+            int colonIndex = identifier.IndexOf(':');
+            if (colonIndex > 0 && prefixes.TryGetValue(identifier[..colonIndex], out var prefixIri))
+            {
+                return prefixIri + identifier[(colonIndex + 1)..];
+            }
+
+            if (System.Uri.TryCreate(identifier, UriKind.Absolute, out var absoluteUri) &&
+                (absoluteUri.Scheme == Uri.UriSchemeHttp ||
+                 absoluteUri.Scheme == Uri.UriSchemeHttps ||
+                 absoluteUri.Scheme == "urn"))
+            {
+                return absoluteUri.AbsoluteUri;
+            }
+
+            return null;
+        }
+
+        private static IEnumerable<(string Identifier, string AdditionalText)> EnumerateCodingAnnotations(
+            System.Text.Json.JsonElement element)
+        {
+            if (element.ValueKind == System.Text.Json.JsonValueKind.Object)
+            {
+                if (TryGetPropertyIgnoreCase(element, "codedValue", out var codedValue) &&
+                    codedValue.ValueKind == System.Text.Json.JsonValueKind.Object &&
+                    TryGetPropertyIgnoreCase(codedValue, "@id", out var idElement) &&
+                    idElement.ValueKind == System.Text.Json.JsonValueKind.String &&
+                    idElement.GetString() is string identifier)
+                {
+                    string additionalText =
+                        TryGetPropertyIgnoreCase(element, "supportingText", out var supportingText) &&
+                        supportingText.ValueKind == System.Text.Json.JsonValueKind.String
+                            ? supportingText.GetString() ?? string.Empty
+                            : string.Empty;
+
+                    yield return (identifier, additionalText);
+                }
+
+                foreach (var property in element.EnumerateObject())
+                {
+                    foreach (var annotation in EnumerateCodingAnnotations(property.Value))
+                    {
+                        yield return annotation;
+                    }
+                }
+            }
+            else if (element.ValueKind == System.Text.Json.JsonValueKind.Array)
+            {
+                foreach (var item in element.EnumerateArray())
+                {
+                    foreach (var annotation in EnumerateCodingAnnotations(item))
+                    {
+                        yield return annotation;
+                    }
+                }
+            }
+        }
+        // end luna created stuff
 #endif
     }
 
