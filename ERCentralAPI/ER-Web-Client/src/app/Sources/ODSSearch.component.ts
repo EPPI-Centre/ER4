@@ -9,6 +9,7 @@ import { Subscription } from 'rxjs';
 import { NotificationService } from '@progress/kendo-angular-notification';
 import { Helpers } from '../helpers/HelperMethods';
 import { ConfirmationDialogService } from '../services/confirmation-dialog.service';
+import { ReviewSetsService } from '../services/ReviewSets.service';
 
 
 @Component({
@@ -28,7 +29,8 @@ export class ODSSearchComponent implements OnInit, OnDestroy {
         private SourcesService: SourcesService,
         private ReviewerIdentityServ: ReviewerIdentityService,
         private notificationService: NotificationService,
-        private confirmationDialogService: ConfirmationDialogService    
+        private confirmationDialogService: ConfirmationDialogService,
+        private ReviewSetsService: ReviewSetsService
     ) {    }
 
     ngOnInit() {
@@ -282,13 +284,16 @@ ImportTurtle(): void {
     '',
     'Import',
     'Cancel'
-  ).then((confirmed: boolean) => {
-    if (confirmed) {
-      this.SourcesService.ImportTurtle(url);
-    }
-  }).catch(() => {
-    // The dialog was dismissed.
-  });
+  ).then(async (confirmed: boolean) => {
+  if (!confirmed) return;
+
+  const imported = await this.SourcesService.ImportTurtle(url);
+  if (imported) {
+    await this.ReviewSetsService.GetReviewSets(false);
+  }
+}).catch(() => {
+  // The dialog was dismissed.
+});
 }
 
 showTurtleImporter: boolean = false;

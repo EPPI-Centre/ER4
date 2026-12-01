@@ -15,7 +15,7 @@
     <form class="col-12 row" #NewODSRetrievalForm="ngForm">
       <div class="form-group col-12">
         <label for="urlString">URL (paste from portal) </label>
-        <textarea class="form-control" id="newurlStringTA"
+        <textarea class="form-control" id="newurlStringTA" spellcheck="false"
                   [(ngModel)]="NewURLString" required
                   name="NewURLString" rows="3"></textarea>
       </div>
@@ -30,9 +30,9 @@
   @if (showTurtleImporter){
   <div class="form-group col-12 alert alert-info mt-1">
     <label for="urlString">Any vocabularies used by items will be imported with the items above. It is also possible to create a code set based on a 'turtle' file without importing any records. Enter the URL for the turtle file below if you would like to do this.</label>
-    <textarea class="form-control" id="newturtleStringTA"
+    <input type="text" class="form-control" id="newturtleStringTA" spellcheck="false"
               [(ngModel)]="TurtleURLString" required
-              name="TurtleURLString" rows="1"></textarea>
+              name="TurtleURLString" rows="1"/>
 
     <div class="row m-0">
       <button type="button" class="btn btn-outline-primary m-1" [disabled]="!isTurtleUrl(TurtleURLString)" (click)="ImportTurtle()">Import vocabulary</button>

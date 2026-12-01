@@ -11,6 +11,7 @@ using Csla.Silverlight;
 using System.ComponentModel;
 using Csla.DataPortalClient;
 using System.Threading;
+using AngleSharp.Dom;
 
 
 #if!SILVERLIGHT
@@ -55,30 +56,39 @@ namespace BusinessLibrary.BusinessClasses
         }
         public ReviewSet GetOrCreateReviewSet()
         {
-            ReviewSet rs = ReviewSet.GetReviewSetFromExtURLAndReviewId(_turtleFile);
-            if (rs == null)
+            try
             {
-                ReviewerIdentity ri = Csla.ApplicationContext.User.Identity as ReviewerIdentity;
-                rs = ReviewSet.NewReviewSet();
-                rs.SetName = "Vocabulary from evidence repository"; // in due course the vocabulary name will be found in the turtle file
-                rs.SetDescription = "This vocabulary is sourced from the evidence repository";
-                rs.UserCanEditURLs = false;
-                rs.CodingIsFinal = true;
-                rs.SetTypeId = 3;
-                rs.ReviewId = ri.ReviewId;
-                rs.SetOrder = -1; // i.e. the stored procedure will set the order to the next available number
-                rs.ExtURL = _turtleFile;
-                rs.ExtType = "Vocabulary from evidence repository";
-                rs = rs.Save();
-                AddAttributesToNewCodeSet(_turtleFile, rs);
+                string vocab = FetchVocabulary(_turtleFile).GetAwaiter().GetResult();
+                IReadOnlyList<VocabularyNode> roots = SkosTreeBuilder.Build(vocab);
+                if (roots.Count == 0)
+                    throw new InvalidOperationException("The Turtle file contains no importable SKOS concepts or schemes.");
+                ReviewSet rs = ReviewSet.GetReviewSetFromExtURLAndReviewId(_turtleFile);
+                if (rs == null)
+                {
+                    ReviewerIdentity ri = Csla.ApplicationContext.User.Identity as ReviewerIdentity;
+                    rs = ReviewSet.NewReviewSet();
+                    rs.SetName = "Vocabulary from evidence repository"; // in due course the vocabulary name will be found in the turtle file
+                    rs.SetDescription = "This vocabulary is sourced from the evidence repository";
+                    rs.UserCanEditURLs = false;
+                    rs.CodingIsFinal = true;
+                    rs.SetTypeId = 3;
+                    rs.ReviewId = ri.ReviewId;
+                    rs.SetOrder = -1; // i.e. the stored procedure will set the order to the next available number
+                    rs.ExtURL = _turtleFile;
+                    rs.ExtType = "Vocabulary from evidence repository";
+                    rs = rs.Save();
+                    AddAttributesToNewCodeSet(rs, roots);
+                }
+                return rs;
             }
-            return rs;
+            catch
+            {
+                return null;
+            }
         }
 
-        private bool AddAttributesToNewCodeSet(string uri, ReviewSet rs)
+        private bool AddAttributesToNewCodeSet(ReviewSet rs, IReadOnlyList<VocabularyNode> roots)
         {
-            string vocab = FetchVocabulary(uri).GetAwaiter().GetResult();
-            var roots = SkosTreeBuilder.Build(vocab);
             ReviewerIdentity ri = Csla.ApplicationContext.User.Identity as ReviewerIdentity;
 
             SaveAttributes(roots, null, rs, ri);
