@@ -284,7 +284,7 @@ export class ArchieCallBackComponent implements OnInit {
       });
       this.BackHome();
     }
-    else if (res.result == "Account not created: failed to link to your Archie Identity") {
+    else if (res.result == "Account not created: failed to link to your Cochrane Identity") {
       this.NotificationService.show({
         content: res.result + ". Please contact EPPISupport@ucl.ac.uk!",
         animation: { type: 'slide', duration: 400 },

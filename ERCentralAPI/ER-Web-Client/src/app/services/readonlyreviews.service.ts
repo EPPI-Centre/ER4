@@ -87,8 +87,8 @@ export class readonlyreviewsService extends BusyAwareService implements OnDestro
             + "Otherwise, you can still use your existing EPPI Reviewer account normally (might require to purchase a subscription).<br />");
         }
         else {
-          this.ConfirmationDialogService.confirm("Re-Authenticate in Archie?",
-            "Sorry. Could not fetch your list of Archie Reviews.\nUsually this means you need to Re-Authenticate via Archie", false, "")
+          this.ConfirmationDialogService.confirm("Re-Authenticate via Cochrane?",
+            "Sorry. Could not fetch your list of Cochrane Reviews.\nUsually this means you need to Re-Authenticate via Cochrane", false, "")
             .then(
               (confirmed: any) => {
                 if (confirmed) {
