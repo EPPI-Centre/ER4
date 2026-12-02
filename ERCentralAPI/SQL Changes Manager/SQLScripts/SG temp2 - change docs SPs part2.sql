@@ -427,7 +427,7 @@ SET NOCOUNT OFF
 GO
 USE [Reviewer]
 GO
-/****** Object:  StoredProcedure [dbo].[st_ItemDocumentDelete]    Script Date: 02/10/2026 09:57:00 ******/
+/****** Object:  StoredProcedure [dbo].[st_ItemDocumentDelete]    Script Date: 02/12/2026 11:05:54 ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
@@ -478,6 +478,12 @@ BEGIN
 					inner join TB_ITEM_ATTRIBUTE_PDF p on tia.ITEM_ATTRIBUTE_ID = p.ITEM_ATTRIBUTE_ID and p.ITEM_DOCUMENT_ID = @DocID
 					inner join TB_ITEM_TO_DOCUMENT itd on p.ITEM_DOCUMENT_ID = itd.ITEM_DOCUMENT_ID and i.item_id = itd.ITEM_ID;
 			delete from tb_ITEM_TO_DOCUMENT where ITEM_DOCUMENT_ID = @DocID and ITEM_ID = @ItemID;
+
+			--we also need to delete from TB_ZOTERO_ITEM_DOCUMENT, if there is a record there. When we delete from TB_ITEM_DOCUMENT the deletion cascades, but it would not in here
+			delete from TB_ZOTERO_ITEM_DOCUMENT
+			from TB_ZOTERO_ITEM_DOCUMENT zit
+				inner join TB_ITEM_REVIEW ir on zit.ITEM_REVIEW_ID = ir.ITEM_REVIEW_ID and ir.REVIEW_ID = @RevID and zit.ItemDocumentId = @DocID
+
 			COMMIT TRANSACTION
 		END TRY
 		BEGIN CATCH
