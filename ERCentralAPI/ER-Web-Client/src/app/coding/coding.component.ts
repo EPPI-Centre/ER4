@@ -329,9 +329,16 @@ export class ItemCodingComp implements OnInit, OnDestroy, AfterViewInit {
     if (this.ShowOutComes == false) return false;
     else return this._outcomeService.currentOutcomeHasChanges;
   }
+  WipePDFviewer(){
+    //console.log("WipePDFviewer");
+    this.ItemDocsService.ClearCurrentDoc();
+    if (this.pdftroncontainer) this.pdftroncontainer.unloadDoc();
+    this.ItemCodingService.WipeCurrentItemAddPDFCoding();
+  }
   public GetItem() {
     this.ShowOutComes = false;
     this.WipeHighlights();
+    this.WipePDFviewer();
     this.ItemDocsService.Clear();
     if (this.itemString == 'PriorityScreening') {
       if (this.subGotScreeningItem == null) this.subGotScreeningItem = this.PriorityScreeningService.gotItem.subscribe(() => this.GotScreeningItem());
