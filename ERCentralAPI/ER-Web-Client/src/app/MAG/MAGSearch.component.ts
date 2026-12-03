@@ -77,7 +77,7 @@ export class MAGSearchComponent implements OnInit {
   public SearchTextTopic: string = '';
   public SearchTextTopicDisplayName: string = '';
   public basicFilterPanel: boolean = false;
-  public isCopiedFromOpenAlex: boolean = false;
+  public isCopiedFromOpenAlex: boolean = true;
   public showFullTextForNameOfThisSearchId: number = -1;
   public showFullTextForSearchStringOfThisSearchId: number = -1;
   public readonly truncateSearchTextAtIndex: number = 54;

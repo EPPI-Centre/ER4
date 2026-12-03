@@ -1,4 +1,4 @@
-<HeaderComponent class="row p-1 m-0" style="vertical-align:top;" PageTitle="Update review" [Context]="HelpAndFeebackContext"></HeaderComponent>
+<HeaderComponent class="row p-1 m-0" style="vertical-align:top;" PageTitle="OpenAlex" [Context]="HelpAndFeebackContext"></HeaderComponent>
 
 <MAGHeaderBar2 #NavBar2 (PleaseGoTo)="ChangeContext($event)" [MustMatchItems]="MustMatchItems" (PleaseGoBackHome)="BackHome()"  (IHaveImportedSomething)="IHaveImportedSomething = true"></MAGHeaderBar2>
 <div class="row col-12 mx-0 p-0">
@@ -10,7 +10,7 @@
   <div class="row col-12 mx-0 px-2 pt-0 pb-1">
     <div class="col-12 d-flex my-1 p-2 rounded bg-white">
       <div class=" px-2 py-1 mx-auto my-1 rounded alert-info border border-info">
-        To use the 'Update review' functions (<strong>Bring up-to-date</strong> and <strong>Keep up-to-date</strong>) you must first match the references in your review with their equivalent record in OpenAlex.<br />
+        To use the <strong>related items search</strong> and the <strong>Keep up-to-date</strong>feature, you must first match the references in your review with their equivalent record in OpenAlex.<br />
         Please click on <strong>Run matching algorithm</strong> in the <strong>match records</strong> area to start the matching process.
       </div>
     </div>
