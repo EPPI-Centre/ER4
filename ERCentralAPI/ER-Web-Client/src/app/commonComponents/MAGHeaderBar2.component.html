@@ -4,7 +4,7 @@
       <kendo-toolbar-button icon="arrow-left" (click)="Back()" [disabled]="!CanGoBackwards"></kendo-toolbar-button>
       <kendo-toolbar-button icon="arrow-right" (click)="Forward()" [disabled]="!CanGoForward"></kendo-toolbar-button>
 
-      <kendo-toolbar-button [text]="'Bring up-to-date'" (click)="AutoUpdateHome()" [disabled]="DisableButton('RelatedPapers')" aria-controls="collapseExample"></kendo-toolbar-button>
+      <kendo-toolbar-button [text]="'Find related papers'" (click)="AutoUpdateHome()" [disabled]="DisableButton('RelatedPapers')" aria-controls="collapseExample"></kendo-toolbar-button>
       <kendo-toolbar-button [text]="'Keep up-to-date'" (click)="KeepUpdated()" [disabled]="DisableButton('KeepUpdated')" aria-controls="collapseExample"></kendo-toolbar-button>
       <kendo-toolbar-button [text]="'Match records'" (click)="MatchingMAGItems()" [disabled]="DisableButton('matching')"></kendo-toolbar-button>
       <kendo-toolbar-button [text]="'Search and browse'" (click)="MagSearch()" [disabled]="DisableButton('MagSearch')"></kendo-toolbar-button>
