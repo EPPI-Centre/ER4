@@ -1744,7 +1744,7 @@ namespace BusinessLibrary.BusinessClasses
                 {
                     BlobOperations.DeleteIfExists(blobConnection, "eppi-reviewer-data", thisBlob);
                 }
-                DataFactoryHelper.UpdateReviewJobLog(LogId, ReviewId, count.ToString() + " pdfs downloaded and saved. Ended.", "", "ClassifierCommandV2", true, false);
+                DataFactoryHelper.UpdateReviewJobLog(LogId, ReviewId, "Ended", count.ToString() + " pdfs downloaded and saved. Ended.", "ClassifierCommandV2", true, true);
             }
             catch (Exception ex)
             {
@@ -1753,8 +1753,8 @@ namespace BusinessLibrary.BusinessClasses
             }
         }
 
-      
-    static bool mightbePdf(byte[] bytes) =>
+
+        static bool mightbePdf(byte[] bytes) =>
         bytes != null &&
         bytes.Length >= 5 &&
         Encoding.ASCII.GetString(bytes, 0, 5) == "%PDF-";
