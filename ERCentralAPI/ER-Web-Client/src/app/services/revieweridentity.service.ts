@@ -316,7 +316,7 @@ export class ReviewerIdentityService implements OnDestroy {
         else {
           console.log("LinkToArchieAccount: ", 3);
           if (reqpar.reviewerIdentity) reqpar.reviewerIdentity = null;
-          reqpar.error = "No response from 'Link to Archie' API call.";
+          reqpar.error = "No response from 'Link to Cochrane' API call.";
           return reqpar;
         }
       }, (error: Response) => {
