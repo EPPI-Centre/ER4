@@ -29,7 +29,7 @@
                   <!--<option [value]="2">Author name(s)</option>-->
                   <option [value]="2">Topic</option>
                   <option [value]="3">OpenAlex ID(s)</option>
-                  <option [value]="4">Custom filter</option>
+                  <option [value]="4">Paste OpenAlex API URL</option>
                   <option [value]="5">Custom search</option>
                   <!--<option [value]="5">Journal</option>
                   <option [value]="6">Custom</option>-->
@@ -101,6 +101,7 @@
                     I copied and pasted this search from the OpenAlex user interface from the 'API Query' link
                   </label>
                 </div>
+          <div style="padding-left:15px">Please see 'Help using this page' for guidance about how to use this (very powerful!) feature.</div>
               }
 
               @if (WordsInSelection != '5') {
@@ -225,6 +226,9 @@
                       Combine Searches
                       <kendo-icon name="search"></kendo-icon>
                     </button>
+                  </div>
+                  <div class="alert-info mt-2">
+                    N.B. We plan to discontinue support for the 'combine searches' feature in due course, as the OpenAlex Boolean search has now progressed so much. Get in touch with EPPISupport if this would cause you any problems.
                   </div>
                 </div>
               </div>
