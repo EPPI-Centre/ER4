@@ -439,10 +439,18 @@ export class ItemCodingFullComp implements OnInit, OnDestroy {
     this.router.navigate(['EditItem', this.itemID.toString() + "?return=itemcoding/" + this.itemID.toString()]);
     //this.router.navigate(['EditItem?return=Main']);
   }
+  WipePDFviewer(){
+    //console.log("WipePDFviewer");
+    this.ItemDocsService.ClearCurrentDoc();
+    if (this.pdftroncontainer) this.pdftroncontainer.unloadDoc();
+    this.ItemCodingService.WipeCurrentItemAddPDFCoding();
+  }
+
 
   public GetItem() {
     this.ShowOutComes = false;
     this.WipeHighlights();
+    this.WipePDFviewer();
     this.ItemDocsService.Clear();
     if (this.itemString == 'PriorityScreening') {
       if (this.subGotScreeningItem == null) this.subGotScreeningItem = this.PriorityScreeningService.gotItem.subscribe(() => this.GotScreeningItem());

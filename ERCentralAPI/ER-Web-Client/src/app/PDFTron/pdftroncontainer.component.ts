@@ -83,6 +83,10 @@ export class PdfTronContainer implements OnInit, AfterViewInit, OnDestroy {
             });
         }
     }
+
+    async unloadDoc() {
+      if (this.viewerInstance) this.viewerInstance.closeDocument();
+    }
     async loadDoc() {
         let counter: number = 0;
         
@@ -313,6 +317,7 @@ export class PdfTronContainer implements OnInit, AfterViewInit, OnDestroy {
         
         //if we have data, show it. Otherwise we've already deleted any old highlight...
         if (this.ItemCodingService.CurrentItemAttPDFCoding.ItemAttPDFCoding && this.ItemCodingService.CurrentItemAttPDFCoding.ItemAttPDFCoding.length > 0) {
+          //console.log("we're building annotations...");
             for (let sel of this.ItemCodingService.CurrentItemAttPDFCoding.ItemAttPDFCoding) {
                 let HasDataToSave: boolean = false;//this is used to figure out whether we're creating new annotations when only ER4 is present
                 

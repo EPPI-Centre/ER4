@@ -27,6 +27,12 @@ export class ItemDocsService extends BusyAwareService {
   private currentItemId: number = 0;
   private currentDocBin: Blob | null = null;
   private currentDocBinId: number = 0;
+
+  public ClearCurrentDoc() {
+    this.currentDocBinId = 0;
+    this.currentDocBin = null;
+
+  }
   public get CurrentDoc() {
     return this.currentDocBin;
   }
