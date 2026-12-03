@@ -20,6 +20,8 @@ using Azure.Storage.Blobs.Models;
 using AngleSharp.Dom;
 using System.Text;
 using Azure.Storage.Blobs;
+using static System.Reflection.Metadata.BlobBuilder;
+
 
 
 
@@ -1371,6 +1373,13 @@ namespace BusinessLibrary.BusinessClasses
                     var blobs = BlobOperations.Blobfilenames(
                         blobConnection, "eppi-reviewer-data", folderPrefix);
 
+                    // JT added this in case of catastrophic error somewhere that means that folderPrefix is empty, meaning we'd
+                    // delete every file in the storage area. That would be bad.
+                    if (blobs.Count > 50 || folderPrefix.Length < 17)
+                    {
+                        throw new Exception("Too many blobs or folder prefix too short, not deleting remote files for safety");
+                    }
+
                     foreach (var blob in blobs.Where(b => b.IsFile))
                     {
                         BlobOperations.DeleteIfExists(blobConnection, "eppi-reviewer-data", blob.BlobName);
@@ -1621,6 +1630,14 @@ namespace BusinessLibrary.BusinessClasses
         private void DownloadPdfFiles(int LogId, int ContactId, int ReviewId)
         {
             DataFactoryHelper.UpdateReviewJobLog(LogId, ReviewId, "Starting to save pdfs", "", "ClassifierCommandV2", true, false);
+
+            // JT added this in case of catastrophic error somewhere that means that folderPrefix is empty, meaning we'd
+            // delete every file in the storage area. That would be bad.
+            if (ScoresFile.Length < 36) // i.e. it's at least a GUID long
+            {
+                throw new Exception("Too many blobs or folder prefix too short, not deleting remote files for safety");
+            }
+
             string storageAccountKey = AzureSettings.blobConnection;
             var uri = new Uri(AzureSettings.productionBlobContainer);
             string containerName = uri.AbsolutePath.Trim('/');
@@ -1776,6 +1793,13 @@ namespace BusinessLibrary.BusinessClasses
             }
             //SG Feb 2025 removed try...catch here as it's OK to let the controller do the catch and log
             List<BlobInHierarchy> list = BlobOperations.Blobfilenames(blobConnection, "eppi-reviewer-data", RemoteFolder);
+
+            // JT added this in case of catastrophic error somewhere that means that folderPrefix is empty, meaning we'd
+            // delete every file in the storage area. That would be bad.
+            if (list.Count > 50 || RemoteFolder.Length < 17)
+            {
+                throw new Exception("Too many blobs or folder prefix too short, not deleting remote files for safety");
+            }
             foreach (var toDel in list)
             {
                 Console.WriteLine("Will delete " + toDel.BlobName);
