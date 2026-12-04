@@ -3191,13 +3191,22 @@ End
 GO
 USE [Reviewer]
 GO
+IF TYPE_ID(N'ITEMS_ZOT_INPUT_TB') IS not NULL 
+	BEGIN 
+		--print 'dropping ITEMS_ZOT_INPUT_TB'
+		DROP PROCEDURE [dbo].[st_ZoteroRebuildItemLinks]
+		DROP TYPE dbo.ITEMS_ZOT_INPUT_TB
+	END
+CREATE TYPE dbo.ITEMS_ZOT_INPUT_TB AS TABLE (ERId bigint, ZOTEROKEY varchar(10), primary key(ERId, ZOTEROKEY)) 
+GO
+
 /****** Object:  StoredProcedure [dbo].[st_ZoteroRebuildItemLinks]    Script Date: 02/10/2026 10:28:17 ******/
 SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
 
-ALTER   PROCEDURE [dbo].[st_ZoteroRebuildItemLinks] 
+CREATE OR ALTER   PROCEDURE [dbo].[st_ZoteroRebuildItemLinks] 
 	-- Add the parameters for the stored procedure here
 	(
 		@revID int
@@ -3219,9 +3228,9 @@ BEGIN
  insert into TB_ZOTERO_ITEM_DOCUMENT (ItemDocumentId, DocZoteroKey, ITEM_REVIEW_ID )
   select d.ITEM_DOCUMENT_ID, dak.ZOTEROKEY, ir.ITEM_REVIEW_ID
   from @docsAndKeys dak 
-  inner join TB_ITEM_REVIEW ir on dak.ERId = ir.ITEM_ID and ir.REVIEW_ID = @revID
-  inner join TB_ITEM_TO_DOCUMENT itd on itd.ITEM_ID = ir.ITEM_ID
-  inner join TB_ITEM_DOCUMENT d on itd.ITEM_DOCUMENT_ID = d.ITEM_DOCUMENT_ID
+  inner join TB_ITEM_DOCUMENT d on dak.ERId = d.ITEM_DOCUMENT_ID
+  inner join TB_ITEM_TO_DOCUMENT itd on itd.ITEM_DOCUMENT_ID = d.ITEM_DOCUMENT_ID
+  inner join TB_ITEM_REVIEW ir on itd.ITEM_ID = ir.ITEM_ID and ir.REVIEW_ID = @revID
   left join TB_ZOTERO_ITEM_DOCUMENT zid on zid.ItemDocumentId = d.ITEM_DOCUMENT_ID and ir.ITEM_REVIEW_ID = zid.ITEM_REVIEW_ID
   where zid.ItemDocumentId is null
 
