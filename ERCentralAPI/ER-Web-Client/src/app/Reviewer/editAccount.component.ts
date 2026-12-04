@@ -55,7 +55,11 @@ export class EditAccountComponent implements OnInit {
     }
 
 
-    async Expand() {      
+    async ToggleExpand() {
+      if (this.isExpanded){
+        this.isExpanded = false;
+        return;
+      }
         if (this.userAccountService.reviewerIdentity.userId != null) {
             await this.AccountManagerService.GetUserAccount(this.userAccountService.reviewerIdentity.userId);
             
@@ -123,7 +127,10 @@ export class EditAccountComponent implements OnInit {
             }
         }
     }
-
+    public get editAccountPanelTogglingSymbol(): string {
+    if (this.isExpanded) return '&uarr;';
+    else return '&darr;';
+  }
 
 
     get OldPasswordNeeded(): boolean { //warning is hidden when this returns "true"

@@ -22,6 +22,8 @@ import { OutcomesService } from '../services/outcomes.service';
 import { EventEmitterService } from '../services/EventEmitter.service';
 import { Subscription } from 'rxjs';
 import { iItemAttributeWithThisCodeCountCommand, ItemCodingService } from '../services/ItemCoding.service';
+import { SourcesService } from '../services/sources.service';
+
 
 
 @Component({
@@ -46,7 +48,8 @@ export class ReviewStatisticsComp implements OnInit, OnDestroy {
     private _OutcomesService: OutcomesService,
     private configurablereportServ: ConfigurableReportService,
     private itemCodingService: ItemCodingService,
-    private eventEmitterService: EventEmitterService
+    private eventEmitterService: EventEmitterService,
+    private SourcesService: SourcesService
   ) {
 
   }
@@ -79,7 +82,9 @@ export class ReviewStatisticsComp implements OnInit, OnDestroy {
   public complete: string = '';
   public selectedReviewer1: Contact = new Contact();
   public selectedReviewer4BulkDelete: iReviewStatisticsReviewer2 | null = null;
+  public isSourcesPanelVisible: boolean = false;
   public BulkDeleteCodingCommand: iBulkDeleteCodingCommand = this.GetNewBulkDeleteCodingCommand();
+
   private GetNewBulkDeleteCodingCommand(): iBulkDeleteCodingCommand {
     return {
       setId: 0,
@@ -104,7 +109,8 @@ export class ReviewStatisticsComp implements OnInit, OnDestroy {
     return this.reviewSetsService.ReviewSets;
   }
   public get IsServiceBusy(): boolean {
-    return this.codesetStatsServ.IsBusy;
+    return this.codesetStatsServ.IsBusy ||
+     this.SourcesService.IsBusy;
   }
   public get IsReportsServiceBusy(): boolean {
     return this.configurablereportServ.IsBusy || this.saving;
@@ -248,6 +254,7 @@ export class ReviewStatisticsComp implements OnInit, OnDestroy {
     this.PanelName = "";
     this._showAllCodingReportOptions = false;
     this.AllCodingReportWithThisCode = false;
+    this.isSourcesPanelVisible = false;
     this.ClearBulkFields();
   }
   EditCodeSets() {
@@ -265,8 +272,15 @@ export class ReviewStatisticsComp implements OnInit, OnDestroy {
   GoToDuplicates() {
     this.router.navigate(['Duplicates']);
   }
-  GoToMetaAnalysis() {
-    this.router.navigate(['MetaAnalysis']);
+ toggleSourcesPanel() {
+    if (!this.isSourcesPanelVisible) {
+      this.SourcesService.FetchSources();
+    }
+    this.isSourcesPanelVisible = !this.isSourcesPanelVisible;
+  }
+  public get SourcesPanelTogglingSymbol(): string {
+    if (this.isSourcesPanelVisible) return '&uarr;';
+    else return '&darr;';
   }
   public OpenMAG() {
     this.router.navigate(['MAG']);

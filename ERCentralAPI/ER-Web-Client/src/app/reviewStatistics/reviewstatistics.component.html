@@ -8,25 +8,33 @@
   <div class="font-weight-bold text-xl-left m-1 rounded p-1 pl-2 alert alert-info containsAtoolbar">
     Review Items
     <kendo-splitbutton class="ml-1" (buttonClick)="GoToSources()"
-      [data]="ImportOrNewDDData"
-      style="border-color: #04070b;background-color: #e1e4eb;">
+                       [data]="ImportOrNewDDData"
+                       style="border-color: #04070b;background-color: #e1e4eb;">
       Import Items
     </kendo-splitbutton>
-    <button kendoButton class="ml-1" title="Manage Duplicates"
-      (click)="GoToDuplicates()">
-      Duplicates
+   
+
+    <button kendoButton class="ml-1" title="Sources"
+            (click)="toggleSourcesPanel()">
+      Sources <span [innerHTML]="SourcesPanelTogglingSymbol"></span>
     </button>
-    <button kendoButton class="ml-1 " title="go to Meta-Analysis Page"
-      (click)="GoToMetaAnalysis()">Meta-A<span class="ml-1"><img src="assets/Images/MA.png" width="18" height="18" style="margin-top: -2px; margin-bottom:-2px;"></span>
+
+    <button kendoButton class="ml-1" title="Manage Duplicates"
+            (click)="GoToDuplicates()">
+      Duplicates
     </button>
     <button kendoButton class="ml-1" (click)="OpenMAG()">
       OpenAlex
     </button>
     @if (ReviewIsZoteroEnabled) {
-      <button kendoButton class="ml-1"
-        (click)="OpenZotero()">
-        Zotero
-      </button>
+    <button kendoButton class="ml-1"
+            (click)="OpenZotero()">
+      Zotero
+    </button>
+    }
+    @if (isSourcesPanelVisible) {
+    <ROSourcesList class="mt-1"
+                   style="max-height: 420px;"></ROSourcesList>
     }
   </div>
   <!--<div class="containsAtoolbar">
