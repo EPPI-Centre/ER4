@@ -77,7 +77,7 @@ export class MAGSearchComponent implements OnInit {
   public SearchTextTopic: string = '';
   public SearchTextTopicDisplayName: string = '';
   public basicFilterPanel: boolean = false;
-  public isCopiedFromOpenAlex: boolean = false;
+  public isCopiedFromOpenAlex: boolean = true;
   public showFullTextForNameOfThisSearchId: number = -1;
   public showFullTextForSearchStringOfThisSearchId: number = -1;
   public readonly truncateSearchTextAtIndex: number = 54;
@@ -380,7 +380,7 @@ export class MAGSearchComponent implements OnInit {
           if (splitOnQueryString.length != 2) {
             this.modalService.GenericErrorMessage("Sorry, could not parse the API Query. <br />Could not isolate the 'Query string' part of the URL.");
             this.magSearchInput = "";
-            this.isCopiedFromOpenAlex = false;
+            //this.isCopiedFromOpenAlex = true;
             return;
           }
           const splitOnQueryVariables = splitOnQueryString[1].split('&');
@@ -388,14 +388,14 @@ export class MAGSearchComponent implements OnInit {
           if (index == -1) {
             this.modalService.GenericErrorMessage("Sorry, could not parse the API Query. <br />Could not isolate the 'filter' part of the URL.");
             this.magSearchInput = "";
-            this.isCopiedFromOpenAlex = false;
+            //this.isCopiedFromOpenAlex = true;
             return;
           }
           else {
             Qstring = splitOnQueryVariables[index];
             Qstring = Qstring.substring("filter=".length);
             this.magSearchInput = decodeURIComponent(Qstring);
-            this.isCopiedFromOpenAlex = false;
+            //this.isCopiedFromOpenAlex = false;
             //this.magSearchInput = decodeURIComponent(this.magSearchInput.replace("page=1&", "").replace("&per_page=10", ""));
           }
         }

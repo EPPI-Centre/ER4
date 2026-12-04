@@ -101,13 +101,26 @@ export class BuildModelComponent implements OnInit, OnDestroy {
     return this._ReviewerIdentityServ.reviewerIdentity.isSiteAdmin;
   }
   CanBuildModel() {
-
-    if (this.selectedModelDropDown1 && this.selectedModelDropDown2 && this.modelNameText != ''
-      && (this.selectedModelDropDown1 != this.selectedModelDropDown2)) {
+    //let a1: number = (this.selectedAttribute1 as SetAttribute).attribute_desc.length;
+    //let a2: number = (this.selectedAttribute2 as SetAttribute).attribute_desc.length;
+    if (this.selectedAttribute1 && this.selectedAttribute2 && this.modelNameText != ''
+      && (this.selectedAttribute1 != this.selectedAttribute2)
+    && !this.PromptsTooLong())
+    {
       return true;
     }
     return false;
   }
+  PromptsTooLong() {
+    if (this.selectedAttribute1 && this.selectedAttribute2 &&
+      this.selectedModel.key != 'oldLogReg' && this.usePrompts==true &&
+          (this.getPrompt(this.selectedAttribute1.description).length >= 2000 ||
+          this.getPrompt(this.selectedAttribute2.description).length >= 2000)
+    )
+          return true;
+      else
+      return false;
+    }
   private canDelete: boolean = false;
   public CanDeleteModel(): boolean {
 

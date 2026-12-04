@@ -125,6 +125,11 @@
             Two different codes must be selected in the drop downs
           </div>
           }
+          @if (PromptsTooLong()) {
+          <div class="alert alert-danger">
+            Prompts must be less than 2000 characters long
+          </div>
+          }
         </div>
       </div>
     </div>

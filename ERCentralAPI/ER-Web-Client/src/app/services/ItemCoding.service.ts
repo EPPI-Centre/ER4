@@ -90,6 +90,10 @@ export class ItemCodingService extends BusyAwareService implements OnDestroy {
   public get CurrentItemAttPDFCoding(): ItemAttPDFCoding {
     return this._CurrentItemAttPDFCoding;
   }
+  public WipeCurrentItemAddPDFCoding(){
+    this._CurrentItemAttPDFCoding = new ItemAttPDFCoding();
+  }
+
   public SelectedSetAttribute: SetAttribute | null = null;//used to fetch PDF coding...
 
   public Fetch(ItemId: number) {

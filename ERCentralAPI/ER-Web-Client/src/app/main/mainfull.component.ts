@@ -1172,12 +1172,7 @@ export class MainFullReviewComponent implements OnInit, OnDestroy {
     if (this.workAllocationsContactComp && this.isWorkAllocationsPanelCollapsed) this.workAllocationsContactComp.getWorkAllocationContactList();
 
   }
-  toggleSourcesPanel() {
-    if (!this.isSourcesPanelVisible) {
-      this.SourcesService.FetchSources();
-    }
-    this.isSourcesPanelVisible = !this.isSourcesPanelVisible;
-  }
+  
   getDaysLeftAccount() {
 
     return this.ReviewerIdentityServ.reviewerIdentity.daysLeftAccount;
@@ -1254,7 +1249,7 @@ export class MainFullReviewComponent implements OnInit, OnDestroy {
     this.Clear();
     if (this.ReviewerIdentityServ.IsCodingOnly) return;
     this.reviewSetsService.GetReviewSets();
-    this.isSourcesPanelVisible = false;
+
     if (this.workAllocationsContactComp) this.workAllocationsContactComp.getWorkAllocationContactList();
     //else console.log("work allocs comp is undef :-(");
     if (this.ItemListService.ListCriteria && this.ItemListService.ListCriteria.listType == "")
@@ -1357,7 +1352,9 @@ export class MainFullReviewComponent implements OnInit, OnDestroy {
   GoToInvestigate() {
     if (this.CanShowRobotInvestigate) this.router.navigate(['Investigate']);
   }
-
+   GoToMetaAnalysis() {
+    this.router.navigate(['MetaAnalysis']);
+  }
   ImportCodesetClick() {
     this.router.navigate(['ImportCodesets']);
   }

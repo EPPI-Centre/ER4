@@ -18,17 +18,19 @@
                   <div class="col-md-5 col-sm-12 p-0">
                     <div class="card card-body ReviewsBg  mt-md-0 mt-sm-2 ">
                       <div class="row p-0">
-                        <button type="button" class="btn btn-outline-primary m-1" (click)="toggleReviewPanel()"
-                          [attr.aria-expanded]="!isReviewPanelCollapsed">
-                          My Reviews <span [innerHTML]="ReviewPanelTogglingSymbol"></span>
-                        </button>
-                        <button type="button" class="btn btn-outline-primary m-1" (click)="toggleWorkAllocationsPanel()"
-                          [attr.aria-expanded]="!isWorkAllocationsPanelCollapsed">
-                          My Work <span [innerHTML]="WorkAllocationsPanelTogglingSymbol"></span>
-                        </button>
-                        <button type="button" class="btn btn-outline-primary m-1" (click)="toggleSourcesPanel()">
-                          Sources <span [innerHTML]="SourcesPanelTogglingSymbol"></span>
-                        </button>
+                        <div>{{MyAccountMessage}}</div>
+                        <div>
+                          <button type="button" class="btn btn-outline-primary m-1" (click)="toggleReviewPanel()"
+                                  [attr.aria-expanded]="!isReviewPanelCollapsed">
+                            My Reviews <span [innerHTML]="ReviewPanelTogglingSymbol"></span>
+                          </button>
+                          <button type="button" class="btn btn-outline-primary m-1" (click)="toggleWorkAllocationsPanel()"
+                                  [attr.aria-expanded]="!isWorkAllocationsPanelCollapsed">
+                            My Work <span [innerHTML]="WorkAllocationsPanelTogglingSymbol"></span>
+                          </button>
+
+                          <EditAccountComp></EditAccountComp>
+                        </div>
                       </div>
                       <readonlyreviews id="readOnlyReviews" [ngbCollapse]="!isReviewPanelCollapsed" class="mt-1"
                       style="max-height: 520px;"></readonlyreviews>
@@ -41,10 +43,7 @@
                       class="mt-2"
                       Context="FullUI"
                     style="max-height: 420px;"></WorkAllocationContactListComp>
-                    @if (isSourcesPanelVisible) {
-                      <ROSourcesList class="mt-1"
-                    style="max-height: 420px;"></ROSourcesList>
-                  }
+                    
                   @if (isReviewersPanelVisible) {
                     <reviewerList class="mt-1"
                     style="max-height: 420px;"></reviewerList>
@@ -77,10 +76,8 @@
                 }
 
                 <div class="card card-body mt-1 bg-light ">
-                  {{MyAccountMessage}}
-                  <br />
-                  <EditAccountComp></EditAccountComp>
-                  <br />
+                  
+                  
                   {{MyReviewMessage}}
                   <div class="row m-0 p-0">
                     @if (HasAdminRights) {
@@ -234,10 +231,14 @@
 
                     </kendo-toolbar-buttongroup>
                     <kendo-toolbar-button text="Run Reports" class="ml-0 mr-0" [icon]="RunReportsShow2 ? 'chevron-up' : 'chevron-down'"
-                    (click)="RunConfigurableReports2()" [selected]="RunReportsShow2"></kendo-toolbar-button>
+                                          (click)="RunConfigurableReports2()" [selected]="RunReportsShow2" ></kendo-toolbar-button>
+                    <kendo-toolbar-button text="Meta-analysis" class="ml-0 mr-0" (click)="GoToMetaAnalysis()"
+                                          title="go to Meta-Analysis Page"></kendo-toolbar-button>
+
                     
-                     <kendo-toolbar-button [text]="'Investigate'" (click)="GoToInvestigate()" [disabled]="!HasWriteRights"></kendo-toolbar-button>
-                    
+
+                    <kendo-toolbar-button [text]="'LLM Investigate'" (click)="GoToInvestigate()" [disabled]="!HasWriteRights"></kendo-toolbar-button>
+
                   </kendo-toolbar>
                 </div>
                 @if (RunReportsShow2) {

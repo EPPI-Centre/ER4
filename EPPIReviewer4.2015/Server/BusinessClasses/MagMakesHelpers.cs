@@ -596,6 +596,7 @@ namespace BusinessLibrary.BusinessClasses
             string filterOrSearch = "filter";
             if (doSearch == true)
                 filterOrSearch = "search";
+            expression = expression.Replace("https://api.openalex.org/works?filter=", ""); // JT added, as sometimes OpenAlex returns this when pasting an API URL
             string apiKey = "&api_key=" + AzureSettings.OpenAlexApiKey;
             string query = "works?" + filterOrSearch + "=" + expression + apiKey + "&page=" + PageNo + "&per-page=" + PageSize;
             string responseText = doOaRequest(query);
