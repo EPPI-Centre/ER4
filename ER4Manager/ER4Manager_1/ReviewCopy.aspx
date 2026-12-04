@@ -7,6 +7,7 @@
             <br />
             <b>Copy single user review (do not try to copy a review with multiple users!)<br />
             This admin area can overide what it says in TB_MANAGEMENT_SETTINGS</b><br />
+            This was working correctly on 04/12/2026. <br>
             <br />
             Source Review ID:
             <asp:TextBox ID="tbSourceReview" runat="server" Width="50px">846</asp:TextBox>
@@ -70,7 +71,7 @@
                 Text="Cleanup" />
 &nbsp;removes links between old and new review<br />
             <asp:TextBox ID="tbDestinationReviewID" runat="server" Width="50px"></asp:TextBox>
-&nbsp;Destination review ID.<br />
+&nbsp;Destination review ID. (this gets filled in automatically after Step 1)<br />
             <br />
             <br />
             <br />
