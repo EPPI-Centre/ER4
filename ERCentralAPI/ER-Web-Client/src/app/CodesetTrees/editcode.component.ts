@@ -1,4 +1,4 @@
-import { Component, Inject, OnInit, OnDestroy, ViewChild, Input, Output, EventEmitter } from '@angular/core';
+import { Component, Inject, OnInit, OnDestroy, ViewChild, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { NotificationService } from '@progress/kendo-angular-notification';
 import { ReviewSetsService, kvAllowedAttributeType, SetAttribute, ReviewSet, singleNode } from '../services/ReviewSets.service';
@@ -9,9 +9,10 @@ import { ConfirmationDialogService } from '../services/confirmation-dialog.servi
 
 
 @Component({
-  selector: 'EditCodeComp',
-  templateUrl: './editcode.component.html',
-  providers: []
+    selector: 'EditCodeComp',
+    templateUrl: './editcode.component.html',
+    providers: [],
+    standalone: false
 })
 
 export class EditCodeComp implements OnInit, OnDestroy {
@@ -128,6 +129,8 @@ export class EditCodeComp implements OnInit, OnDestroy {
     else if (this._UnchangedUpdatingCode.isExclusive != this._UpdatingCode.isExclusive) return true;
     else if (this._UnchangedUpdatingCode.attribute_set_desc.trim() != this._UpdatingCode.attribute_set_desc.trim()) return true;
     else if (this._UnchangedUpdatingCode.attribute_type != this._UpdatingCode.attribute_type) return true;
+    else if (this._UnchangedUpdatingCode.extURL != this._UpdatingCode.extURL) return true;
+    else if (this._UnchangedUpdatingCode.extType != this._UpdatingCode.extType) return true;
     else return false;
   }
 

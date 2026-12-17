@@ -1,4 +1,4 @@
-import { Component, Inject, OnInit, Input, OnDestroy, ViewChild } from '@angular/core';
+import { Component, Inject, OnInit, Input, OnDestroy, ViewChild, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { ReviewerIdentityService } from '../services/revieweridentity.service';
 import { ReviewSetsService, iSetType, ReviewSet, singleNode, kvAllowedAttributeType, SetAttribute } from '../services/ReviewSets.service';
@@ -10,13 +10,14 @@ import { Subscription } from 'rxjs';
 import { ConfirmationDialogService } from '../services/confirmation-dialog.service';
 
 @Component({
-  selector: 'ReviewSetsEditor',
-  templateUrl: './reviewSetsEditor.component.html',
-  providers: [],
-  styles: [`.k-switch-label-off {    
+    selector: 'ReviewSetsEditor',
+    templateUrl: './reviewSetsEditor.component.html',
+    providers: [],
+    styles: [`.k-switch-label-off {    
                     color:black;
                 }
         `],
+    standalone: false
 })
 
 export class ReviewSetsEditorComponent implements OnInit, OnDestroy {
@@ -27,7 +28,8 @@ export class ReviewSetsEditorComponent implements OnInit, OnDestroy {
     private ReviewSetsService: ReviewSetsService,
     private ReviewSetsEditingService: ReviewSetsEditingService,
     private confirmationDialogService: ConfirmationDialogService,
-    private ReviewInfoService: ReviewInfoService
+    private ReviewInfoService: ReviewInfoService,
+    private _ReviewerIdentityServ: ReviewerIdentityService
   ) { }
   ngOnInit() {
     this.subRedrawTree = this.ReviewSetsEditingService.PleaseRedrawTheTree.subscribe(
@@ -70,7 +72,9 @@ export class ReviewSetsEditorComponent implements OnInit, OnDestroy {
   public get ActivityPanelName() {
       return this._ActivityPanelName;
   }
-
+  public get IsSiteAdmin(): boolean {
+    return this._ReviewerIdentityServ.reviewerIdentity.isSiteAdmin;
+  }
   private _EditCodeActivity: string = "";
   public get EditCodeActivity() {
     return this._EditCodeActivity;

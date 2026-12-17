@@ -632,6 +632,12 @@ export class ReviewerIdentityService implements OnDestroy {
     if (this.timerObj) this.killTrigger.next();
     if (this.LogonTicketTimerSubscription) this.LogonTicketTimerSubscription.unsubscribe();
   }
+  public get EnableEvidenceRepository(): boolean {
+    if (this.userOptions.persistingOptions) {
+      return this.userOptions.persistingOptions.EnableEvidenceRepository;
+    }
+    else return false;
+  }
 }
 
 class LoginCreds {
@@ -764,10 +770,12 @@ export class UserOptions {
       return 'IrrelevantTerm';
     }
   }
+  
 }
 export class PersistingOptions {
   HighlightsStyle: string = "Default";
   ShowHighlight: boolean = false;
+  EnableEvidenceRepository: boolean = false;
 }
 
 

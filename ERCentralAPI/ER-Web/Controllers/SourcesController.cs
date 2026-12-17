@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using System;
 using System.Collections.Generic;
+using System.Composition;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -210,21 +211,8 @@ namespace ERxWebClient2.Controllers
             }
             try
             {
-                if (SetCSLAUser4Writing())
+                if (SetCSLAUser4Writing() && UserIsAdmin())
                 {
-                    //we want extra protections here. The command itself does not check if the source belongs to the review the user is logged on to...
-                    DataPortal<ReadOnlySourceList> dp = new DataPortal<ReadOnlySourceList>();
-                    ReadOnlySourceList ROSL = dp.Fetch();
-                    bool SourceIsInReview = false;
-                    foreach (ReadOnlySource src in ROSL.Sources)
-                    {
-                        if (src.Source_ID == sourceId.Value)
-                        {
-                            SourceIsInReview = true;
-                            break;
-                        }
-                    }
-                    if (SourceIsInReview == false) return NotFound();
                     SourceDeleteForeverCommand cmd = new SourceDeleteForeverCommand(sourceId.Value);
                     DataPortal<SourceDeleteForeverCommand> dp2 = new DataPortal<SourceDeleteForeverCommand>();
                     cmd = dp2.Execute(cmd);
@@ -234,7 +222,7 @@ namespace ERxWebClient2.Controllers
             }
             catch (Exception e)
             {
-                _logger.LogException(e, "DeleteUndeleteSource error");
+                _logger.LogException(e, "DeleteSourceForever error");
                 return StatusCode(500, e.Message);
             }
 
@@ -307,6 +295,76 @@ namespace ERxWebClient2.Controllers
             catch (Exception e)
             {
                 _logger.LogException(e, "Act on PubMed Search (import or fetch specific subset) error");
+                return StatusCode(500, e.Message);
+            }
+
+        }
+
+        [EnableRateLimiting("HighCostEndpoints")]
+        [HttpPost("[action]")]
+        public IActionResult NewODSRetrievalPreview([FromBody] SingleStringCriteria UrlSt)
+        {
+            //called the first time we run a given search (assumed new search string)
+            try
+            {
+                if (SetCSLAUser4Writing())
+                {
+                    DataPortal<ODSRetrieval> dp = new DataPortal<ODSRetrieval>();
+                    ODSRetrieval res = dp.Fetch(new SingleCriteria<ODSRetrieval, string>(UrlSt.Value));
+                    //if (FullRes.Count > 100)
+                    //{//send back only 100 results...
+                    //    res.incomingItems = FullRes.GetRange(0, 100);
+                    //}
+                    //else
+                    //{
+                    //    res.incomingItems = FullRes;
+                    //}
+                    return Ok(res);
+                }
+                else return Forbid();
+            }
+            catch (Exception e)
+            {
+                _logger.LogException(e, "New Evidence Repository Retrieval Preview error");
+                return StatusCode(500, e.Message);
+            }
+
+        }
+
+        [EnableRateLimiting("MaxCostEndpoints")]
+        [HttpPost("[action]")]
+        public IActionResult ActOnODSRetrievalPreview([FromBody] ODSRetrievalJSON OdsRetrievalJSON)
+        {
+            //called to fetch a different subset of results in existing search OR to save(import) the search
+            //difference is in the values of ShowStart/End and SaveStart/End.
+            try
+            {
+                if (SetCSLAUser4Writing())
+                {
+                    ODSRetrieval res = new ODSRetrieval();
+                    res.QueMax = OdsRetrievalJSON.queMax;
+                    res.UrlStr = OdsRetrievalJSON.urlStr;
+                    res.saveEnd = OdsRetrievalJSON.saveEnd;
+                    res.saveStart = OdsRetrievalJSON.saveStart;
+                    res.showEnd = OdsRetrievalJSON.showEnd;
+                    res.showStart = OdsRetrievalJSON.showStart;
+                    res.Summary = OdsRetrievalJSON.summary;
+                    res.ItemsList = new IncomingItemsList();
+                    res.ItemsList.IsIncluded = true;
+                    res.ItemsList.SourceName = OdsRetrievalJSON.ItemsList.SourceName;
+                    res.ItemsList.SearchDescr = OdsRetrievalJSON.ItemsList.SearchDescr;
+                    res.ItemsList.SearchStr = OdsRetrievalJSON.urlStr;
+                    res.ItemsList.SourceDB = OdsRetrievalJSON.ItemsList.SourceDB;
+                    res.ItemsList.DateOfImport = OdsRetrievalJSON.ItemsList.DateOfImport == new DateTime() ? DateTime.Now : OdsRetrievalJSON.ItemsList.DateOfImport;
+                    res.ItemsList.DateOfSearch = OdsRetrievalJSON.ItemsList.DateOfSearch == new DateTime() ? DateTime.Now : OdsRetrievalJSON.ItemsList.DateOfSearch;
+                    res = res.Save();
+                    return Ok(res);
+                }
+                else return Forbid();
+            }
+            catch (Exception e)
+            {
+                _logger.LogException(e, "Act on Evidence Repository Retrieval (import or fetch specific subset) error");
                 return StatusCode(500, e.Message);
             }
 
@@ -396,6 +454,37 @@ namespace ERxWebClient2.Controllers
             }
 
         }
+
+        [EnableRateLimiting("MaxCostEndpoints")]
+        [HttpPost("[action]")]
+        public IActionResult ImportTurtle([FromBody] TurtleImportRequest request)
+        {
+            try
+            {
+                if (!SetCSLAUser4Writing()) return Forbid();
+
+                var url = request?.Url?.Trim();
+                if (string.IsNullOrEmpty(url) ||
+                    !Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+                    uri.Scheme != Uri.UriSchemeHttps ||
+                    (uri.Host != "evidence-repository.org" &&
+                     !uri.Host.EndsWith(".evidence-repository.org", StringComparison.OrdinalIgnoreCase)) ||
+                    uri.Port != 443 ||
+                    !string.IsNullOrEmpty(uri.UserInfo) ||
+                    !uri.AbsolutePath.EndsWith(".ttl", StringComparison.OrdinalIgnoreCase))
+                {
+                    return BadRequest("Provide an HTTPS URL to a .ttl file on evidence-repository.org.");
+                }
+
+                DataPortal.Execute(new ODSImportTurtleCommand(uri.ToString()));
+                return Ok();
+            }
+            catch (Exception e)
+            {
+                _logger.LogException(e, "ImportTurtle error");
+                return StatusCode(500, "The Turtle import failed.");
+            }
+        }
     }
     public class JSONSource
     {
@@ -457,5 +546,20 @@ namespace ERxWebClient2.Controllers
         public string importWhat { get; set; } = "";
         public string fileName { get; set; } = "";
     }
-}
 
+    public class ODSRetrievalJSON
+    {
+        public string urlStr = "";
+        public int queMax = 0;
+        public int showStart = 0;
+        public int showEnd = 0;
+        public int saveStart = 0;
+        public int saveEnd = 0;
+        public string summary = "";
+        public IncomingItemsList ItemsList = new IncomingItemsList();
+    }
+    public class TurtleImportRequest
+    {
+        public string Url { get; set; } = "";
+    }
+}

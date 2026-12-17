@@ -6,12 +6,10 @@ using System.Threading.Tasks;
 using System.Collections.Specialized;
 using System.IO;
 using System.Configuration;
-#if (CSLA_NETCORE)
+#if (CSLA_NETCORE || MDataSQL)
 using Microsoft.Extensions.Configuration;
-using Azure;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
-using Azure.Storage;
 using Azure.Core;
 #else
 using Microsoft.WindowsAzure.Storage.Blob;
@@ -22,7 +20,7 @@ namespace BusinessLibrary.BusinessClasses
 {
     public class AzureSettings
     {
-#if (CSLA_NETCORE)
+#if (CSLA_NETCORE || MDataSQL)
 
         public static void SetValues(IConfiguration config)
         {
@@ -31,6 +29,7 @@ namespace BusinessLibrary.BusinessClasses
             _ClassifierSettings = config.GetSection("ClassifierSettings");
             _AppSettings = config.GetSection("AppSettings");
             _RobotSettings = config.GetSection("RobotSettings");
+            _OpenDataSystemSettings = config.GetSection("OpenDataSystemSettings");
         }
 
         private static Microsoft.Extensions.Configuration.IConfigurationSection _AppSettings;
@@ -92,6 +91,14 @@ namespace BusinessLibrary.BusinessClasses
                 return _RobotSettings;
             }
         }
+        private static Microsoft.Extensions.Configuration.IConfigurationSection _OpenDataSystemSettings;
+        private static Microsoft.Extensions.Configuration.IConfigurationSection OpenDataSystemSettings
+        {
+            get
+            {
+                return _OpenDataSystemSettings;
+            }
+        }
 #else
         private static NameValueCollection _AllAppSettings;
         private static NameValueCollection AppSettings
@@ -127,6 +134,14 @@ namespace BusinessLibrary.BusinessClasses
             }
         }
         private static NameValueCollection RobotSettings
+        {
+            get
+            {
+                if (_AllAppSettings == null) _AllAppSettings = ConfigurationManager.AppSettings;
+                return _AllAppSettings;
+            }
+        }
+        private static NameValueCollection OpenDataSystemSettings
         {
             get
             {
@@ -234,6 +249,11 @@ namespace BusinessLibrary.BusinessClasses
         public static string RobotReviewerEndpoint { get { return RobotSettings["RobotReviewerEndpoint"]; } }
         public static string RobotHBCPEndpoint { get { return RobotSettings["RobotHBCPEndpoint"]; } }
 
+        // Open Data System
+        public static string ODSTokenEndpoint { get { return OpenDataSystemSettings["ODSTokenEndpoint"]; } }
+        public static string ODSClientId { get { return OpenDataSystemSettings["ODSClientId"]; } }
+        public static string ODSClientSecret { get { return OpenDataSystemSettings["ODSClientSecret"]; } }
+
         public static string RobotAPIKeyByRobotName(string robotName)
         {
             string res = "";
@@ -262,11 +282,11 @@ namespace BusinessLibrary.BusinessClasses
                 }
             } 
         }
-
+        public static string FullTextDocsBlobContainer { get { return AppSettings["FullTextDocsBlobContainer"]; } }
     }
     public class BlobOperations
     {
-#if (!CSLA_NETCORE)
+#if (!CSLA_NETCORE && !MDataSQL)
         public static bool ThisBlobExist(string blobConnectionStr, string containerName, string blobName)
         {
             return GetBlockBlobReference(blobConnectionStr, containerName, blobName).Exists();
@@ -403,7 +423,7 @@ namespace BusinessLibrary.BusinessClasses
         {
             BlobClient blob = GetBlob(blobConnectionStr, containerName, blobName);
             //task.RunSynchronously();
-            blob.DeleteIfExists();
+            blob.DeleteIfExists(DeleteSnapshotsOption.IncludeSnapshots);
         }
         
         public static bool ThisBlobHasData(string blobConnectionStr, string containerName, string blobName)
@@ -478,7 +498,7 @@ namespace BusinessLibrary.BusinessClasses
                 {
                     if (blobhierarchyItem.IsPrefix)
                     {
-                        result.Add(new BlobInHierarchy(blobhierarchyItem.Blob.Name, true));
+                        result.Add(new BlobInHierarchy(blobhierarchyItem.Prefix, true));
                         await ListBlobsHierarchicalListingTask(container, blobhierarchyItem.Prefix, result);
                     }
                     else
