@@ -129,12 +129,6 @@ export class CreateNewCodeComp implements OnInit, OnDestroy {
   public get NewCode(): SetAttribute {
     if (this._NewCode.attribute_type_id !== this.LastSelectedCodeTypeId)
       this.SetNewCodeTypeId();
-      if (this.CurrentNode != null && this.CurrentNode.nodeType == "ReviewSet"){
-      this._NewCode.userCanEditURLs = this.CurrentNode.userCanEditURLs;;
-      }
-    else if (this.CurrentNode != null && this.CurrentNode.nodeType == "SetAttribute"){
-      this._NewCode.userCanEditURLs = this.CurrentNode.userCanEditURLs;
-      }
     return this._NewCode;
   }
   public get AllowedChildTypesOfSelectedNode() {
@@ -180,12 +174,12 @@ export class CreateNewCodeComp implements OnInit, OnDestroy {
       this._NewCode.attribute_type = "Not selectable(no checkbox)";
     }
 
-    if (this.CurrentNode != null && this.CurrentNode.nodeType == "ReviewSet"){
-      this._NewCode.userCanEditURLs = this.CurrentNode.userCanEditURLs;;
-      }
-    else if (this.CurrentNode != null && this.CurrentNode.nodeType == "SetAttribute"){
+    if (this.CurrentNode != null) {
       this._NewCode.userCanEditURLs = this.CurrentNode.userCanEditURLs;
-      }
+    }
+    else {
+      this._NewCode.userCanEditURLs = false;
+    }
   }
   async CreateNewCodes() {
 

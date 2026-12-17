@@ -588,7 +588,7 @@ namespace BusinessLibrary.BusinessClasses
 
                 tItem.OldItemId = reference.id;
                 tItem.Title = biblioEnhancement.content.title;
-                tItem.Abstract = abstractEnhancement != null && abstractEnhancement.content != null ? abstractEnhancement.content._abstract : "";
+                tItem.Abstract = abstractEnhancement != null && abstractEnhancement.content != null ? abstractEnhancement.content.Abstract : "";
                 tItem.Year = biblioEnhancement.content.publication_year != null ? biblioEnhancement.content.publication_year.ToString() : "";
                 tItem.TypeId = biblioEnhancement.content.publication_venue != null ? ItemTypeIdFromOpenAlexPublicationType(biblioEnhancement.content.publication_venue.venue_type) : 1;
                 tItem.Publisher = biblioEnhancement.content.publisher != null ? biblioEnhancement.content.publisher : "";
@@ -614,7 +614,8 @@ namespace BusinessLibrary.BusinessClasses
                     if (enhancement.content != null && enhancement.content.enhancement_type == "linked_data" &&
                         enhancement.content.data.ValueKind == System.Text.Json.JsonValueKind.Object &&
                         TryGetPropertyIgnoreCase(enhancement.content.data, "hasInvestigation", out _) &&
-                        enhancement.content.vocabulary_uri != null)
+                        enhancement.content.vocabulary_uri != null
+                        && enhancement.source != "geoparsing robot")
                     {
                         LinkedDataEnhancements.Add(enhancement);
                     }
@@ -1290,7 +1291,7 @@ public class Content
     public Pagination pagination { get; set; }
     public Publication_Venue publication_venue { get; set; }
     public string process { get; set; }
-    public string _abstract { get; set; }
+    public string Abstract { get; set; }
     public Location[] locations { get; set; }
     public Associated_Reference_Ids[] associated_reference_ids { get; set; }
     public string association_type { get; set; }

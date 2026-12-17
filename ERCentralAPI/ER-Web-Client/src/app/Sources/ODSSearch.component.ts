@@ -1,6 +1,6 @@
 import { Component, Inject, OnInit, ViewChild, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
-import { ReviewerIdentityService } from '../services/revieweridentity.service';
+import { ReviewerIdentityService, PersistingOptions } from '../services/revieweridentity.service';
 import { ItemListService, ItemList, Criteria } from '../services/ItemList.service';
 import { SourcesService, IncomingItemsList, ImportFilter, SourceForUpload, Source, ReadOnlySource, ODSRetrieval, IncomingItemAuthor } from '../services/sources.service';
 import { CodesetStatisticsService } from '../services/codesetstatistics.service';
@@ -57,7 +57,16 @@ export class ODSSearchComponent implements OnInit, OnDestroy {
     private _adjustedShowStart: number = 1;
     private _adjustedShowEnd: number = 21;
 
-
+    public get EnableEvidenceRepository(): boolean {
+      return this.ReviewerIdentityServ.EnableEvidenceRepository;
+    }
+    public set EnableEvidenceRepository(val: boolean) {
+      if (!this.ReviewerIdentityServ.userOptions.persistingOptions) {
+        this.ReviewerIdentityServ.userOptions.persistingOptions = new PersistingOptions();
+      }
+      this.ReviewerIdentityServ.userOptions.persistingOptions.EnableEvidenceRepository = val;
+      this.ReviewerIdentityServ.SaveOptions();//otherwise they won't persist...
+    }
     get DataToCheck(): ODSRetrieval | null {
         if (this.WizPhase == 2 && this._DataToCheck) return this._DataToCheck;
         else return null;
@@ -205,7 +214,7 @@ export class ODSSearchComponent implements OnInit, OnDestroy {
         ) {
             this._DataToCheck.showEnd = 0;
             this._DataToCheck.showStart = 0;
-            this.SourcesService.ActOnODSRetrieval(this._DataToCheck); 
+          this.SourcesService.ActOnODSRetrieval(this._DataToCheck).then(() => this.ReviewSetsService.GetReviewSets(true)); 
         }
     }
     public AuthorsString(IncomingItemAuthors: IncomingItemAuthor[]): string {
