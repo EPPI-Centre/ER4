@@ -444,7 +444,7 @@ SET ANSI_NULLS ON
 GO
 SET QUOTED_IDENTIFIER ON
 GO
-ALTER     procedure [dbo].[st_ItemIdFromOldItemId]
+CREATE OR ALTER     procedure [dbo].[st_ItemIdFromOldItemId]
 (
 	@REVIEW_ID INT,
 	@OldItemId nvarchar(50),

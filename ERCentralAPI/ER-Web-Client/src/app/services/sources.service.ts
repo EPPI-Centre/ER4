@@ -679,21 +679,23 @@ export class SourcesService extends BusyAwareService implements OnDestroy {
   }
 
 
-  public ActOnODSRetrieval(odsRetr: ODSRetrieval) {
+  public ActOnODSRetrieval(odsRetr: ODSRetrieval): Promise<boolean> {
     this._BusyMethods.push("ActOnODSRetrieval");
     //same logic as ER4 to figure if we're doing the import or just getting some results to show.
     let IsGettingAPreview: boolean = (odsRetr.showEnd != 0 && odsRetr.showStart <= odsRetr.showEnd && odsRetr.saveEnd == 0 && odsRetr.saveStart == 0);
     let body = JSON.stringify(odsRetr);
-    lastValueFrom(this._httpC.post<ODSRetrieval>(this._baseUrl + 'api/Sources/ActOnODSRetrievalPreview', body)).then(result => {
+    return lastValueFrom(this._httpC.post<ODSRetrieval>(this._baseUrl + 'api/Sources/ActOnODSRetrievalPreview', body)).then(result => {
       this._CurrentODSRetrieval = result;
       this._LastUploadOrUpdateStatus = "Success";
       this.RemoveBusy("ActOnODSRetrieval");
       if (!IsGettingAPreview) this.FetchSources();
+      return true;
     }, error => {
       console.log("something went wrong: ", error);
       this.RemoveBusy("ActOnODSRetrieval");
       this.ODSRetrievalImported.emit();
       this._LastUploadOrUpdateStatus = "Error";
+      return false;
     }).finally(() => {
         if (IsGettingAPreview) {
           //we're getting a different preview

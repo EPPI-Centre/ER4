@@ -213,7 +213,7 @@ export class ODSSearchComponent implements OnInit, OnDestroy {
         ) {
             this._DataToCheck.showEnd = 0;
             this._DataToCheck.showStart = 0;
-            this.SourcesService.ActOnODSRetrieval(this._DataToCheck); 
+          this.SourcesService.ActOnODSRetrieval(this._DataToCheck).then(() => this.ReviewSetsService.GetReviewSets(true)); 
         }
     }
     public AuthorsString(IncomingItemAuthors: IncomingItemAuthor[]): string {
