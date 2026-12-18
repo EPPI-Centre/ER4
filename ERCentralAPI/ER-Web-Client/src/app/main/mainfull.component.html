@@ -237,7 +237,7 @@
 
                     
 
-                    <kendo-toolbar-button [text]="'LLM Investigate'" (click)="GoToInvestigate()" [disabled]="!HasWriteRights"></kendo-toolbar-button>
+                    <kendo-toolbar-button [text]="'LLM Investigate'" (click)="GoToInvestigate()" [disabled]="!HasWriteRights || !HasCreditForRobots"></kendo-toolbar-button>
 
                   </kendo-toolbar>
                 </div>

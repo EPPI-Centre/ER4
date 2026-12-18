@@ -265,6 +265,9 @@ export class MainFullReviewComponent implements OnInit, OnDestroy {
   public get HasWriteRights(): boolean {
     return this.ReviewerIdentityServ.HasWriteRights;
   }
+  public get HasCreditForRobots(): boolean {
+    return this.reviewInfoService.ReviewInfo.hasCreditForRobots;
+  }
   public OpenBasicMAG() {
     this.router.navigate(['BasicMAGFeatures']);
   }
