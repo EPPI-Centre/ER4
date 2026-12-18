@@ -185,7 +185,7 @@
                       @for (item of RobotOpenAiPromptEvaluationList; track item.openAiPromptEvaluationId) {
                       <tr [ngClass]="{'disableThisAndChildren': EvalDisableClass(item), 'font-weight-bold': item.openAiPromptEvaluationId == currentSelectedEvaluationId}">
                           <td class="px-1 py-0">
-                              <button (click)="showEvaluation(item)" class="btn btn-link px-1 py-0" [disabled]="item.tp + item.tn + item.fp + item.fn == -4">
+                              <button (click)="showEvaluation(item)" class="btn btn-link text-left px-1 py-0" [disabled]="item.tp + item.tn + item.fp + item.fn == -4">
                                   {{item.title}}
                               </button>
                           </td>

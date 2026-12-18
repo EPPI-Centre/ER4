@@ -1,14 +1,29 @@
+@if (!EnableEvidenceRepository) {
+<div class="card bg-light mt-2 col-md-12 mb-2">
+  <div class=" alert alert-warning border rounded m-1">
+    <p>This is an <strong>Experimental Feature</strong> which allows to import references and automated coding from the <strong><a href="https://www.evidencesic.org/use-open-data-system/overview" target="_blank">Evidence Repository</a> directly</strong> from here.</p>
+    <p>
+      The Evidence Repository is part of the infrastructure currently being built under the auspices of the
+      <a href="https://www.evidencesic.org/" target="_blank">Evidence Synthesis Infrastructure Collaborative</a> building on technology from the <a href="https://destiny-evidence.org/" target="_blank">DESTINY</a> consortium of projects.
+    </p>
+    <div class="mx-1 p-1 rounded border-info border bg-white row">
+      <div>To enable this feature (in this particular client, and yourself only), tick this checkbox:</div>
+      <input type="checkbox" [(ngModel)]="EnableEvidenceRepository" class="my-auto mx-1" />
+    </div>
+  </div>
+</div>
+} @else {
 <div class="card bg-light mt-2 col-md-12 mb-2" [ngClass]="{disableThisAndChildren:!CanWrite()}">
   @if (WizPhase==1) {
   <div class="row m-0">
     <div class="col-12 alert alert-info mt-1">
-      <p>You can download data from the <strong><a href="https://www.evidencesic.org/use-open-data-system/overview" target="_blank">Evidence Repository</a> directly</strong> from here.</p>
+      <p>This is an <strong>Experimental Feature</strong> which allows to import references and automated coding from the <strong><a href="https://www.evidencesic.org/use-open-data-system/overview" target="_blank">Evidence Repository</a> directly</strong> from here.</p>
       <p>
         The Evidence Repository is part of the infrastructure currently being built under the auspices of the
-        <a href="https://www.evidencesic.org/" target="_blank">Evidence Synthesis Infrastructure Collaborative</a> building on technology from the <a href="https://destiny-evidence.github.io/website/" target="_blank">DESTINY</a> consortium of projects.
+        <a href="https://www.evidencesic.org/" target="_blank">Evidence Synthesis Infrastructure Collaborative</a> building on technology from the <a href="https://destiny-evidence.org/" target="_blank">DESTINY</a> consortium of projects.
       </p>
       <p>
-        This page enables you to list and download records from the <a href="https://data.evidence-repository.org/" target="_blank">evidence repository</a>. Once you have an account and have conducted a search, paste the URL for your search results below to view and import them.
+        This page enables you to list and download records from the <a href="https://data.evidence-repository.org/" target="_blank">evidence repository</a>, including their (automated) coding. Once you have an account and have conducted a search, paste the URL for your search results below to view and import them.
       </p>
     </div>
     <h5>Step 1: Enter URL from portal</h5>
@@ -31,8 +46,8 @@
   <div class="form-group col-12 alert alert-info mt-1">
     <label for="urlString">Any vocabularies used by items will be imported with the items above. It is also possible to create a code set based on a 'turtle' file without importing any records. Enter the URL for the turtle file below if you would like to do this.</label>
     <input type="text" class="form-control" id="newturtleStringTA" spellcheck="false"
-              [(ngModel)]="TurtleURLString" required
-              name="TurtleURLString" rows="1"/>
+           [(ngModel)]="TurtleURLString" required
+           name="TurtleURLString" rows="1" />
 
     <div class="row m-0">
       <button type="button" class="btn btn-outline-primary m-1" [disabled]="!isTurtleUrl(TurtleURLString)" (click)="ImportTurtle()">Import vocabulary</button>
@@ -212,3 +227,4 @@
   </div>
   }
 </div>
+}
