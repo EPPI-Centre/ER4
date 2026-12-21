@@ -14,6 +14,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+
 #if (CSLA_NETCORE && !SILVERLIGHT)
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.Extensions.Logging;
@@ -882,7 +883,22 @@ namespace BusinessLibrary.BusinessClasses
             }
             return 12; // just in case
         }
-
+#if !WEBDB
+        private static ItemTypeNVL _ERpubTypes;
+        
+        private static ItemTypeNVL ERpubTypes {
+            get
+            {
+                if (_ERpubTypes == null)
+                {
+                    ItemTypeNVLFactory factory = new ItemTypeNVLFactory();
+                    ItemTypeNVL res = factory.FetchItemTypeNVL();
+                    _ERpubTypes = res;
+                }
+                return _ERpubTypes;
+            }
+        }
+         
         public static string GetOaPubTypeIndexFromString(string s)
         {
             switch (s)
@@ -943,8 +959,39 @@ namespace BusinessLibrary.BusinessClasses
         {
             switch (Pt)
             {
+                case "journal-article":
+                case "proceedings-article":
+                case "article":
+                case "review":
+                case "3":// journal article, as they put the conference in the journal name field
+                    return ERpubTypes.GetItemTypeId("Journal, Article");
+                case "book-section":
+                case "book-chapter":
+                case "book-part":
+                    return ERpubTypes.GetItemTypeId("Book, Chapter");
+                case "book":
+                case "monograph": 
+                case "edited-book":
+                case "reference-book":
+                case "book-track": // Book reference entry (whatever that is!) 
+                    return ERpubTypes.GetItemTypeId("Book, Whole");
+                case "report":
+                case "preprint":
+                case "letter":
+                case "book-review":
+                case "editorial":
+                    return ERpubTypes.GetItemTypeId("Report");
+                case "study-registration":
+                    return ERpubTypes.GetItemTypeId("Research project");
+                case "proceedings":
+                case "conference-paper":
+                case "conference-abstract": 
+                    return ERpubTypes.GetItemTypeId("Conference Proceedings"); 
+                case "dissertation": // thesis 
+                    return ERpubTypes.GetItemTypeId("Dissertation");
                 case "peer-review":
                 case "other":
+                case "supplementary-materials":
                 case "reference-entry":
                 case "component":
                 case "proceedings-series":
@@ -954,41 +1001,41 @@ namespace BusinessLibrary.BusinessClasses
                 case "grant":
                 case "book-series":
                 case "standard-series":
-                    return 12; //unknown
-                case "journal-article":
-                case "proceedings-article":
-                    return 14; // journal article
-                case "2":
-                    return 12; // patent
-                case "3":
-                    return 1; // journal article, as they put the conference in the journal name field
-                case "book-section":
-                case "book-chapter":
-                    return 3; // book chapter
-                case "monograph":
-                case "report":
-                case "book-part":
-                case "book":
+                case "2": //patent?
                 case "journal-volume":
                 case "book-set":
                 case "journal":
-                case "proceedings":
-                case "reference-book":
                 case "journal-issue":
-                case "edited-book":
-                    return 2; // book
-                case "book-track": // Book reference entry (whatever that is - mapping to generic)
-                    return 12;
-                case "dataset": // dataset
-                    return 12;
-                case "8": // repository
-                    return 12;
-                case "dissertation": // thesis
-                    return 4;
+                case "software":
+                case "dataset":// dataset 
+                case "erratum":
+                case "paratext":
+                case "retraction":
+                case "8": // repository 
+                    return ERpubTypes.GetItemTypeId("Generic"); //unknown
             }
-            return 12; // just in case
+            return ERpubTypes.GetItemTypeId("Journal, Article"); // just in case
         }
-
+        public static int GetErEquivalentPubTypeFromOaVenueType(string Pt)
+        {
+            switch (Pt)
+            {
+                case "journal":
+                    return ERpubTypes.GetItemTypeId("Journal, Article");
+                case "repository":
+                    return ERpubTypes.GetItemTypeId("Generic");
+                case "book_series":
+                case "ebook_platform": // Book, but would it be whole or a chapter? We don't know!!
+                    return ERpubTypes.GetItemTypeId("Book, Whole");
+                case "conference":
+                    return ERpubTypes.GetItemTypeId("Conference Proceedings");
+                case "dissertation": // thesis
+                    return ERpubTypes.GetItemTypeId("Dissertation");
+                default: // repository
+                    return ERpubTypes.GetItemTypeId("Journal, Article"); //unknown, we'll assume it's a journal article
+            }
+        }
+#endif
         public static readonly Regex CleanTextWhiteList = new Regex("[^a-zA-Z0-9 ]");
         public static readonly Regex CleanTextBlackList = new Regex("[!-/:-@[-`{-¿"
                         + Char.ConvertFromUtf32(697) + "-" + Char.ConvertFromUtf32(866)//using the unicode codes because they look odd and might not work in VS

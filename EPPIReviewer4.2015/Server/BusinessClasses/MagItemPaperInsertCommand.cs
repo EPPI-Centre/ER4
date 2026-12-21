@@ -456,7 +456,8 @@ namespace BusinessLibrary.BusinessClasses
             tItem.MAGManualFalseMatch = false;
             tItem.MAGManualTrueMatch = false;
             tItem.MAGMatchScore = 1.0;
-
+            tItem.TypeId = MagMakesHelpers.GetErEquivalentPubTypeFromOa(mp.DocType);
+            
             return tItem;
         }
 
@@ -533,15 +534,7 @@ namespace BusinessLibrary.BusinessClasses
             return res;
         }
 
-        private string transformPubTypeStringListToIndex(string s)
-        {
-            string pubTypeIndex = "";
-            foreach (string l in s.Split(','))
-            {
-                pubTypeIndex += MagMakesHelpers.GetOaPubTypeIndexFromString(l);
-            }
-            return pubTypeIndex;
-        }
+        
 
 #endif
 

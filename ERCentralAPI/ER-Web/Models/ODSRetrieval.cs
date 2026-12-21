@@ -572,10 +572,11 @@ namespace BusinessLibrary.BusinessClasses
         }
 
         private System.Collections.Specialized.NameValueCollection nvcoll = new System.Collections.Specialized.NameValueCollection();
-
+        //private List<string> vtypesFound = new List<string>();
         private void FetchResults(ODSResponse? result)
         {
-            foreach(Reference reference in result.references)
+            
+            foreach (Reference reference in result.references)
             {
                 Enhancement biblioEnhancement = getEnhancement("bibliographic", reference);
                 if (biblioEnhancement is null || biblioEnhancement.content is null)
@@ -590,7 +591,21 @@ namespace BusinessLibrary.BusinessClasses
                 tItem.Title = biblioEnhancement.content.title;
                 tItem.Abstract = abstractEnhancement != null && abstractEnhancement.content != null ? abstractEnhancement.content.Abstract : "";
                 tItem.Year = biblioEnhancement.content.publication_year != null ? biblioEnhancement.content.publication_year.ToString() : "";
-                tItem.TypeId = biblioEnhancement.content.publication_venue != null ? ItemTypeIdFromOpenAlexPublicationType(biblioEnhancement.content.publication_venue.venue_type) : 1;
+               
+                //if (biblioEnhancement.content.publication_venue != null
+                //    && biblioEnhancement.content.publication_venue.venue_type != null
+                //    && biblioEnhancement.content.publication_venue.venue_type != "")
+                //{
+                //    if (!vtypesFound.Contains(biblioEnhancement.content.publication_venue.venue_type))
+                //    {
+                //        vtypesFound.Add(biblioEnhancement.content.publication_venue.venue_type);
+                //        Debug.WriteLine("Venue type: " + biblioEnhancement.content.publication_venue.venue_type);
+                //    }
+                //}
+                tItem.TypeId = (biblioEnhancement.content.publication_venue != null && biblioEnhancement.content.publication_venue.venue_type != null) ? 
+                    MagMakesHelpers.GetErEquivalentPubTypeFromOaVenueType(biblioEnhancement.content.publication_venue.venue_type)
+                    : MagMakesHelpers.GetErEquivalentPubTypeFromOa("Journal, Article");
+                
                 tItem.Publisher = biblioEnhancement.content.publisher != null ? biblioEnhancement.content.publisher : "";
                 tItem.Parent_title = biblioEnhancement.content.publication_venue != null ? biblioEnhancement.content.publication_venue.display_name : "";
                 tItem.Pages = biblioEnhancement.content.pagination != null ? biblioEnhancement.content.pagination.first_page + "-" + biblioEnhancement.content.pagination.last_page : "";
@@ -947,33 +962,7 @@ namespace BusinessLibrary.BusinessClasses
             //ItemsList.Save();
             FetchOrSaveResults();
         }
-        public static int ItemTypeIdFromOpenAlexPublicationType(string incomingType) // might want to move this somewhere else in the codebase as it works for any OpenAlex or CrossRef article type
-        {
-            return incomingType switch
-            {
-                "book" => 2,
-                "book-chapter" => 3,
-                
-                "dissertation" => 4,
-
-                "conference-abstract" or
-                "conference-paper" => 5,
-
-                "data-paper" => 7,
-                "dataset" => 9,
-
-                "book-review" or
-                "article" or
-                "editorial" or
-                "erratum" or
-                "letter" or
-                "preprint" or
-                "retraction" or
-                "review" => 14,
-
-                _ => 1
-            };
-        }
+        
 
 
 
