@@ -84,56 +84,87 @@
           </div>
         </div>
         <div *ngIf="ActivityPanelName == 'AddCodeSet'" class="container card card-body bg-light">
-          <form class="row" #NewCodesetFrom="ngForm" (ngSubmit)="onSubmit()">
-            <div class="col-5">
-              <div class="form-group">
-                <label for="Codeset_Type">Coding Tool Type*</label>
-                <select *ngIf="SetTypes" class="col-md-6 form-control" (change)="CodesetTypeChanged($event)" name="Codeset_Type">
-                  <option *ngFor="let type of SetTypes" [value]="type.setTypeId" [selected]="type.setTypeId == NewSetSelectedTypeId">
-                    {{type.setTypeName}}
-                  </option>
-                </select>
-              </div>
-            </div>
-            <div class="col-7">
-              <div>Type Description:</div>
-              <div class="alert alert-light">
-                {{NewSetSelectedTypeDescription}}
-              </div>
-            </div>
-            <div class="form-group col-12">
-              <label for="source_Name">Coding Tool Name*</label>
-              <input type="text" class="form-control" id="SetName"
-                     [(ngModel)]="NewReviewSet.set_name" name="set_name"
-                     #name="ngModel">
-              <span [hidden]="IsNewSetNameValid()"
-                    class="alert alert-danger small p-1">
-                Name is required
-              </span>
-            </div>
-            <div *ngIf="NewSetTypeCanChangeDataEntryMode()" class="col-6">
-              Data Entry Mode:
-              <input type="radio" [value]="true" name="NewSetDataEntryModeN" [(ngModel)]="NewReviewSet.codingIsFinal" class="ml-3"><b>&nbsp;Normal</b>
-              <input type="radio" [value]="false" name="NewSetDataEntryModeN" [(ngModel)]="NewReviewSet.codingIsFinal" class="ml-3"><b>&nbsp;Comparison</b>
-            </div>
-            <div *ngIf="!NewSetTypeCanChangeDataEntryMode()" class="col-12">
-              Data Entry Mode: <strong>Normal</strong>.
-            </div>
-            <div class="form-group col-12 mt-2">
-              <label for="newSetDescription">Description (optional)</label>
-              <textarea class="form-control" id="newSetDescription"
-                        [(ngModel)]="NewReviewSet.description" name="newSetDescription" rows="3"></textarea>
-            </div>
-            <div class="col-12">
-              <button type="submit" (click)="CreateNewCodeSet()" class="btn btn-success ml-2 mr-2" [disabled]="!NewCodesetFrom.dirty || !IsNewSetNameValid() || !CanWrite() ">
-                Create
-              </button>
-              <button class="btn btn-outline-secondary ml-1" type="button"
-                      (click)="CancelActivity()" style="width:200px;">
-                Cancel
-              </button>
-            </div>
-          </form>
+            <form class="row" #NewCodesetFrom="ngForm" (ngSubmit)="onSubmit()">
+                <div class="col-5">
+                    <div class="form-group">
+                        <label for="Codeset_Type">Coding Tool Type*</label>
+                        <select *ngIf="SetTypes" class="col-md-6 form-control" (change)="CodesetTypeChanged($event)" name="Codeset_Type">
+                            <option *ngFor="let type of SetTypes" [value]="type.setTypeId" [selected]="type.setTypeId == NewSetSelectedTypeId">
+                                {{type.setTypeName}}
+                            </option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-7">
+                    <div>Type Description:</div>
+                    <div class="alert alert-light">
+                        {{NewSetSelectedTypeDescription}}
+                    </div>
+                </div>
+                <div class="form-group col-12">
+                    <label for="source_Name">Coding Tool Name*</label>
+                    <input type="text" class="form-control" id="SetName"
+                           [(ngModel)]="NewReviewSet.set_name" name="set_name"
+                           #name="ngModel">
+                    <span [hidden]="IsNewSetNameValid()"
+                          class="alert alert-danger small p-1">
+                        Name is required
+                    </span>
+                </div>
+                <div *ngIf="NewSetTypeCanChangeDataEntryMode()" class="col-6">
+                    Data Entry Mode:
+                    <input type="radio" [value]="true" name="NewSetDataEntryModeN" [(ngModel)]="NewReviewSet.codingIsFinal" class="ml-3"><b>&nbsp;Normal</b>
+                    <input type="radio" [value]="false" name="NewSetDataEntryModeN" [(ngModel)]="NewReviewSet.codingIsFinal" class="ml-3"><b>&nbsp;Comparison</b>
+                </div>
+                <div *ngIf="!NewSetTypeCanChangeDataEntryMode()" class="col-12">
+                    Data Entry Mode: <strong>Normal</strong>.
+                </div>
+                <div class="form-group col-12 mt-2">
+                    <label for="newSetDescription">Description (optional)</label>
+                    <textarea class="form-control" id="newSetDescription"
+                              [(ngModel)]="NewReviewSet.description" name="newSetDescription" rows="3"></textarea>
+                </div>
+
+                <div class="form-group col-12 mt-2">
+                    <div class="col-12 alert-info p-1 m-1">
+                        <div>
+                            <span class=" small my-auto">Link codes to external vocabularies by adding URIs? &nbsp;</span>
+                            <span class="brightSwitch" style="zoom:80%;">
+                                <kendo-switch name="CanEditExternalURLs" class="mt-1"
+                                              [(ngModel)]="NewReviewSet.userCanEditURLs"
+                                              [onLabel]="'No'"
+                                              [offLabel]="'Yes'"></kendo-switch>
+                            </span>
+                            <br /><br />
+                        </div>
+                        
+                        <div *ngIf="NewReviewSet.userCanEditURLs">
+                            External URL (optional)
+                            <input class="form-control"
+                                   id="newSetExtURL"
+                                   [(ngModel)]="NewReviewSet.extURL"
+                                   name="newSetExtURL">
+                            External URL type (optional)
+                            <input class="form-control"
+                                   id="newSetExtType"
+                                   [(ngModel)]="NewReviewSet.extType"
+                                   name="newSetExtType">
+                        </div>
+                        
+                    </div>
+                </div>
+
+
+                <div class="col-12">
+                    <button type="submit" (click)="CreateNewCodeSet()" class="btn btn-success ml-2 mr-2" [disabled]="!NewCodesetFrom.dirty || !IsNewSetNameValid() || !CanWrite() ">
+                        Create
+                    </button>
+                    <button class="btn btn-outline-secondary ml-1" type="button"
+                            (click)="CancelActivity()" style="width:200px;">
+                        Cancel
+                    </button>
+                </div>
+            </form>
         </div>
         <div *ngIf="ActivityPanelName == 'EditCodeset' && CurrentNode != null" class="container card card-body bg-light">
           <div *ngIf="ShowDeleteCodeset" class="alert alert-danger">
@@ -152,77 +183,113 @@
             </div>
           </div>
           <form class="row" #EditCodesetFrom="ngForm" (ngSubmit)="onSubmit()">
-            <div class="col-5">
-              <div>Coding Tool Type: {{CurrentNode.subTypeName}}.</div>
-              <div>
-                <span style="position: relative; bottom: -4px;">Locked? &nbsp;</span> <span class="small brightSwitch">
-                  <kendo-switch name="CanEditSW" class="small small mt-1"
-                                [disabled]="!HasWriteRights"
-                                [(ngModel)]="CurrentNode.allowEditingCodeset"
-                                [onLabel]="'No'"
-                                [offLabel]="'Yes'"></kendo-switch>
-                </span>
-                <br />
+              <div class="col-5">
+                  <div>Coding Tool Type: {{CurrentNode.subTypeName}}.</div>
+                  <div>
+                      <span style="position: relative; bottom: -4px;">Locked? &nbsp;</span> <span class="small brightSwitch">
+                          <kendo-switch name="CanEditSW" class="small small mt-1"
+                                        [disabled]="!HasWriteRights"
+                                        [(ngModel)]="CurrentNode.allowEditingCodeset"
+                                        [onLabel]="'No'"
+                                        [offLabel]="'Yes'"></kendo-switch>
+                      </span>
+                      <br />
+                  </div>
               </div>
-            </div>
-            <div class="form-group col-7 row">
-              <div>Coding Tool Name*</div>
-              <input type="text" class="form-control" id="SetName" *ngIf="CurrentNodeAsReviewSet"
-                     [disabled]="!CanEditSelectedNode"
-                     [(ngModel)]="CurrentNodeAsReviewSet.set_name" name="set_name"
-                     #name="ngModel">
-              <span [hidden]="IsEditingNodeNameValid()"
-                    class="alert alert-danger small p-1">
-                Name is required
-              </span>
-            </div>
-            <div class="col-12">
-              <div class="row pl-3">
-                <div class="mt-1">Data Entry Mode: {{CurrentCodesetDataEntryMode}}</div>
-                <button *ngIf="SetTypeCanChangeDataEntryMode()" class="btn btn-outline-danger btn-sm ml-1 mb-1" type="button"
-                        [disabled]="!CanEditSelectedNode"
-                        (click)="ShowChangeDataEntryClicked()">
-                  Change
-                </button>
+              <div class="form-group col-7 row">
+                  <div>Coding Tool Name*</div>
+                  <input type="text" class="form-control" id="SetName" *ngIf="CurrentNodeAsReviewSet"
+                         [disabled]="!CanEditSelectedNode"
+                         [(ngModel)]="CurrentNodeAsReviewSet.set_name" name="set_name"
+                         #name="ngModel">
+                  <span [hidden]="IsEditingNodeNameValid()"
+                        class="alert alert-danger small p-1">
+                      Name is required
+                  </span>
               </div>
-              <div *ngIf="ShowChangeDataEntry" class="alert alert-danger">
-                <div>{{ChangeDataEntryModeMessage}}</div>
-                <button class="btn btn-outline-secondary btn-sm mb-1" (click)="HideChangeDataEntry()" type="button">Cancel</button>
-                <div *ngIf="CanChangeDataEntryMode" class="alert alert-light">
-                  Yes, change to
-                  <button class="btn btn-outline-danger btn-sm ml-1 mr-1" type="button"
-                          [disabled]="!CanEditSelectedNode" (click)="DoChangeDataEntry()">
-                    {{DestinationDataEntryMode}}
+              <div class="col-12">
+                  <div class="row pl-3">
+                      <div class="mt-1">Data Entry Mode: {{CurrentCodesetDataEntryMode}}</div>
+                      <button *ngIf="SetTypeCanChangeDataEntryMode()" class="btn btn-outline-danger btn-sm ml-1 mb-1" type="button"
+                              [disabled]="!CanEditSelectedNode"
+                              (click)="ShowChangeDataEntryClicked()">
+                          Change
+                      </button>
+                  </div>
+                  <div *ngIf="ShowChangeDataEntry" class="alert alert-danger">
+                      <div>{{ChangeDataEntryModeMessage}}</div>
+                      <button class="btn btn-outline-secondary btn-sm mb-1" (click)="HideChangeDataEntry()" type="button">Cancel</button>
+                      <div *ngIf="CanChangeDataEntryMode" class="alert alert-light">
+                          Yes, change to
+                          <button class="btn btn-outline-danger btn-sm ml-1 mr-1" type="button"
+                                  [disabled]="!CanEditSelectedNode" (click)="DoChangeDataEntry()">
+                              {{DestinationDataEntryMode}}
+                          </button>
+                          mode.
+                      </div>
+                  </div>
+              </div>
+              <div class="form-group col-12 mt-2">
+                  <label for="newSetDescription">Description (optional)</label>
+                  <textarea class="form-control" id="newSetDescription" [disabled]="!CanEditSelectedNode"
+                            [(ngModel)]="CurrentNode.description" name="newSetDescription" rows="3"></textarea>
+              </div>
+
+              <div class="form-group col-12 mt-2 mb-0">
+                  <div class="col-12 small p-1 m-1">
+                      
+                      <div *ngIf="IsSiteAdmin">
+                          <span style="position: relative; bottom: -4px;">Allow users to link codes to external vocabularies by adding URIs? &nbsp;</span>
+                          <span class=" brightSwitch" style="zoom:80%;">
+                              <kendo-switch name="CanEditExternalURLs" class=" mt-1"
+                                            [(ngModel)]="CurrentNode.userCanEditURLs"
+                                            [onLabel]="'Yes'"
+                                            [offLabel]="'No'"></kendo-switch>
+                          </span>
+                          <br /><br />
+                      </div>
+                      
+                      
+                      <div *ngIf="CurrentNode.userCanEditURLs">
+                          <div>The codes in this tool can be connected with external vocabularies and other tools. Take care when editing!</div>
+                          <div>
+                              External URL for the whole tool (optional)
+                              <input class="form-control"
+                                     id="newSetExtURL"
+                                     [(ngModel)]="CurrentNode.extURL"
+                                     name="newSetExtURL">
+                              External URL type (optional)
+                              <input class="form-control"
+                                     id="newSetExtType"
+                                     [(ngModel)]="CurrentNode.extType"
+                                     name="newSetExtType">
+                          </div>
+                      </div>
+                      
+                  </div>
+              </div>
+
+
+              <div class="col-12">
+                  <button type="submit" (click)="UpdateCodeSet()" class="btn btn-success ml-2 mr-2"
+                          [disabled]="!EditCodesetFrom.dirty || !IsEditingNodeNameValid()|| !CanWrite()">
+                      Save
                   </button>
-                  mode.
-                </div>
+                  <button class="btn btn-outline-secondary ml-1" type="button"
+                          (click)="CancelActivity(EditCodesetFrom.dirty)" style="width:200px;">
+                      Cancel
+                  </button>
+                  <button class="btn btn-outline-danger ml-3" (click)="ShowDeleteCodesetClicked()" type="button"
+                          [disabled]="!CanEditSelectedNode">
+                      <span class="k-icon k-i-trash"></span> Delete Coding Tool...
+                  </button>
+                  <button class="btn btn-outline-warning ml-3" (click)="CopyCodesetClicked()" type="button" [disabled]="!HasWriteRights">
+                      <span class="k-icon k-i-copy"></span> Create a copy
+                  </button>
               </div>
-            </div>
-            <div class="form-group col-12 mt-2">
-              <label for="newSetDescription">Description (optional)</label>
-              <textarea class="form-control" id="newSetDescription" [disabled]="!CanEditSelectedNode"
-                        [(ngModel)]="CurrentNode.description" name="newSetDescription" rows="3"></textarea>
-            </div>
-            <div class="col-12">
-              <button type="submit" (click)="UpdateCodeSet()" class="btn btn-success ml-2 mr-2"
-                      [disabled]="!EditCodesetFrom.dirty || !IsEditingNodeNameValid()|| !CanWrite()">
-                Save
-              </button>
-              <button class="btn btn-outline-secondary ml-1" type="button"
-                      (click)="CancelActivity(EditCodesetFrom.dirty)" style="width:200px;">
-                Cancel
-              </button>
-              <button class="btn btn-outline-danger ml-3" (click)="ShowDeleteCodesetClicked()" type="button"
-                      [disabled]="!CanEditSelectedNode">
-                <span class="k-icon k-i-trash"></span> Delete Coding Tool...
-              </button>
-              <button class="btn btn-outline-warning ml-3" (click)="CopyCodesetClicked()" type="button" [disabled]="!HasWriteRights">
-                <span class="k-icon k-i-copy"></span> Create a copy
-              </button>
-            </div>
-            <div class="col-12 small alert-info p-1 m-1" *ngIf="CurrentReviewSetCanEditUrls">
-              This codeset is configured to allow linking codes to external ontologies/concepts. (Done by indicating their URL)
-            </div>
+              <div class="col-12 small alert-info p-1 m-1" *ngIf="CurrentReviewSetCanEditUrls">
+                  This codeset is configured to allow linking codes to external ontologies/concepts. (Done by indicating their URL)
+              </div>
           </form>
         </div>
         <div *ngIf="ActivityPanelName == 'AddCode'" class="container card card-body bg-light">

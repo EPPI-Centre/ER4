@@ -1,4 +1,4 @@
-import { Component, Inject, OnInit, OnDestroy, ViewChild, Input, Output, EventEmitter } from '@angular/core';
+import { Component, Inject, OnInit, OnDestroy, ViewChild, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { ReviewSetsService, kvAllowedAttributeType, SetAttribute, ReviewSet, singleNode } from '../services/ReviewSets.service';
 import { EventEmitterService } from '../services/EventEmitter.service';
@@ -9,9 +9,10 @@ import { OutcomesService } from '../services/outcomes.service';
 
 
 @Component({
-  selector: 'CreateNewCodeComp',
-  templateUrl: './createnewcode.component.html',
-  providers: []
+    selector: 'CreateNewCodeComp',
+    templateUrl: './createnewcode.component.html',
+    providers: [],
+    standalone: false
 })
 
 export class CreateNewCodeComp implements OnInit, OnDestroy {
@@ -125,7 +126,8 @@ export class CreateNewCodeComp implements OnInit, OnDestroy {
     else return this._reviewSetsService.selectedNode;
   }
   public get NewCode(): SetAttribute {
-    if (this._NewCode.attribute_type_id !== this.LastSelectedCodeTypeId) this.SetNewCodeTypeId();
+    if (this._NewCode.attribute_type_id !== this.LastSelectedCodeTypeId)
+      this.SetNewCodeTypeId();
     return this._NewCode;
   }
   public get AllowedChildTypesOfSelectedNode() {
@@ -151,6 +153,7 @@ export class CreateNewCodeComp implements OnInit, OnDestroy {
       }
       else if (this.CurrentNode.nodeType == "SetAttribute") {
         this._NewCode.set_id = (this.CurrentNode as SetAttribute).set_id;
+        this._NewCode.userCanEditURLs = (this.CurrentNode as SetAttribute).userCanEditURLs;
         this._NewCode.parent_attribute_id = (this.CurrentNode as SetAttribute).attribute_id;
       }
     }
@@ -168,6 +171,13 @@ export class CreateNewCodeComp implements OnInit, OnDestroy {
     else {
       this._NewCode.attribute_type_id = 1;//non selectable HARDCODED WARNING!
       this._NewCode.attribute_type = "Not selectable(no checkbox)";
+    }
+
+    if (this.CurrentNode != null) {
+      this._NewCode.userCanEditURLs = this.CurrentNode.userCanEditURLs;
+    }
+    else {
+      this._NewCode.userCanEditURLs = false;
     }
   }
   async CreateNewCodes() {
