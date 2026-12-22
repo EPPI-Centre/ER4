@@ -395,7 +395,7 @@ export class MAGSearchComponent implements OnInit {
             Qstring = splitOnQueryVariables[index];
             Qstring = Qstring.substring("filter=".length);
             this.magSearchInput = decodeURIComponent(Qstring);
-            //this.isCopiedFromOpenAlex = false;
+            //this.isCopiedFromOpenAlex = true;
             //this.magSearchInput = decodeURIComponent(this.magSearchInput.replace("page=1&", "").replace("&per_page=10", ""));
           }
         }
